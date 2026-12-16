@@ -1,0 +1,150 @@
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { Plus, Search as SearchIcon, Sparkles, X } from 'lucide-react';
+import { EmptyState } from '../components/EmptyState';
+import { MenuButton, menuItem } from '../components/MenuButton';
+import { PriorityBadge } from '../components/PriorityBadge';
+import { SourceChip, sourceRefText } from '../components/SourceChip';
+import { StatusBadge } from '../components/StatusBadge';
+import { btnPrimary, card } from '../components/ui';
+import { formatAge } from '../data/clock';
+import { person } from '../data/people';
+import { answerLine, applySearch } from '../logic/search';
+import { FILTER_LABELS, FILTER_OPTIONS, makeFilter, parseQuery, type Filter, type FilterKey } from '../logic/searchParser';
+import { useStore } from '../state/store';
+import { usePageTitle } from './usePageTitle';
+
+const EXAMPLES = ['Who is blocked on payments?', 'Urgent items from support this week', 'PRs waiting on my review', 'What did the team finish this week?'];
+
+function highlight(text: string, kw?: string): ReactNode {
+  if (!kw) return text;
+  const tokens = kw.trim().split(/\s+/).filter(Boolean).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!tokens.length) return text;
+  const parts = text.split(new RegExp(`(${tokens.join('|')})`, 'ig'));
+  return parts.map((p, i) => (i % 2 === 1 ? <mark key={i}>{p}</mark> : <Fragment key={i}>{p}</Fragment>));
+}
+
+export default function Search() {
+  usePageTitle('Search');
+  const { items, state } = useStore();
+  const { now } = state;
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const [text, setText] = useState(q);
+  const parsed = useMemo(() => parseQuery(q), [q]);
+  const [filters, setFilters] = useState<Filter[]>(parsed.filters);
+  const [editing, setEditing] = useState<number | null>(null);
+
+  useEffect(() => { setText(q); setFilters(parsed.filters); setEditing(null); }, [q, parsed]);
+
+  const keyword = filters.length === 0 ? parsed.keyword : undefined;
+  const results = useMemo(() => (q.trim() ? applySearch(items, filters, keyword, now) : []), [items, filters, keyword, q, now]);
+  const answer = q.trim() ? answerLine(parsed.intent, results, filters.length > 0) : null;
+  const ask = (v: string) => { const p = new URLSearchParams(); if (v.trim()) p.set('q', v.trim()); setParams(p); };
+
+  const addable = (Object.keys(FILTER_LABELS) as FilterKey[]).filter((k) => !filters.some((f) => f.key === k));
+
+  return (
+    <div>
+      <h1 className="text-[32px] font-bold">Search</h1>
+      <p className="mt-1 mb-5 text-muted">Ask in plain words or type a keyword · Slack, Jira, GitHub and Email</p>
+
+      <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="flex flex-wrap gap-2" role="search">
+        <div className="relative min-w-60 flex-1">
+          <SearchIcon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            value={text} onChange={(e) => setText(e.target.value)} aria-label="Ask WorkRadar" autoFocus
+            placeholder="Ask a question or search a keyword"
+            className="min-h-14 w-full rounded-[12px] border border-line2 bg-card pl-11 pr-4 text-[16px] text-text placeholder:text-muted"
+          />
+        </div>
+        <button type="submit" className={`${btnPrimary} min-h-14 px-6`}>Ask WorkRadar</button>
+      </form>
+
+      {!q.trim() && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {EXAMPLES.map((e) => (
+            <button key={e} type="button" onClick={() => ask(e)} className="min-h-11 rounded-full border border-line2 bg-card px-4 text-sm text-text2 hover:bg-hover cursor-pointer">{e}</button>
+          ))}
+        </div>
+      )}
+
+      {q.trim() && (
+        <>
+          {parsed.filters.length > 0 && (
+            <section className="mt-5" aria-label="Understood as">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-text2">Understood as</span>
+                {filters.map((f, idx) => (
+                  <span key={f.key + f.value} className="relative inline-flex items-center rounded-full border border-[var(--tint-line)] bg-tint text-sm text-link">
+                    <button type="button" aria-label={`Change ${f.label}`} onClick={() => setEditing(editing === idx ? null : idx)} className="min-h-11 rounded-l-full pl-3.5 pr-2 font-medium cursor-pointer">{f.label}</button>
+                    <button type="button" aria-label={`Remove ${f.label}`} onClick={() => setFilters(filters.filter((_, i) => i !== idx))} className="flex min-h-11 min-w-9 items-center justify-center rounded-r-full pr-2 cursor-pointer"><X size={14} aria-hidden /></button>
+                    {editing === idx && (
+                      <select
+                        autoFocus aria-label={`Value for ${FILTER_LABELS[f.key]}`} value={f.value}
+                        onChange={(e) => { setFilters(filters.map((x, i) => (i === idx ? makeFilter(f.key, e.target.value) : x))); setEditing(null); }}
+                        onBlur={() => setEditing(null)} onKeyDown={(e) => e.key === 'Escape' && setEditing(null)}
+                        className="absolute left-0 top-full z-20 mt-1 min-h-11 rounded-lg border border-line2 bg-card px-2 text-text"
+                      >
+                        {FILTER_OPTIONS[f.key].map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                    )}
+                  </span>
+                ))}
+                {addable.length > 0 && (
+                  <MenuButton className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-line2 px-3.5 text-sm text-text2 hover:bg-hover cursor-pointer" label={<><Plus size={14} aria-hidden /> Add filter</>}>
+                    {(close) => addable.map((k) => (
+                      <div key={k} role="group" aria-label={FILTER_LABELS[k]}>
+                        <p className="px-3 pt-2 text-[13px] font-semibold text-muted">{FILTER_LABELS[k]}</p>
+                        {FILTER_OPTIONS[k].slice(0, 8).map((o) => (
+                          <button key={o.value} type="button" role="menuitem" className={menuItem} onClick={() => { close(); setFilters([...filters, makeFilter(k, o.value)]); }}>{o.label}</button>
+                        ))}
+                      </div>
+                    ))}
+                  </MenuButton>
+                )}
+              </div>
+              <p className="mt-1 text-[13px] text-muted">Remove a chip if WorkRadar got it wrong</p>
+            </section>
+          )}
+
+          {answer && (
+            <section className="mt-5 rounded-[14px] border border-[var(--tint-line)] bg-tint p-4" aria-label="Answer">
+              <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-link"><Sparkles size={13} aria-hidden /> Answer · AI · from the {results.length} items below</span>
+              <p className="mt-1">{answer}</p>
+            </section>
+          )}
+          {!answer && keyword && results.length > 0 && (
+            <p className="mt-5 text-sm text-text2">{results.length} keyword match{results.length === 1 ? '' : 'es'} for "{keyword}"</p>
+          )}
+
+          <div className="mt-5">
+            {results.length === 0 ? (
+              keyword ? (
+                <EmptyState title="No results" text={`No results for "${keyword}". Try a teammate's name or fewer words.`} actionLabel="Clear search" onAction={() => ask('')} />
+              ) : (
+                <EmptyState title="No results" text="Nothing matches that question. Try removing a chip, asking more broadly, or one of the examples above. Search covers the last 30 days." actionLabel="Clear filters" onAction={() => setFilters([])} />
+              )
+            ) : (
+              <ul className={card}>
+                {results.map((i) => (
+                  <li key={i.id} className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
+                    <PriorityBadge priority={i.priority} />
+                    <div className="min-w-60 flex-1">
+                      <Link to={`/items/${i.id}`} className="font-semibold text-text hover:text-link hover:underline">{highlight(i.title, keyword)}</Link>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                        <SourceChip source={i.source} text={sourceRefText(i)} />
+                        <span>{person(i.ownerId).name} · {i.team} · {formatAge(i.updatedAt, now)} ago</span>
+                      </div>
+                    </div>
+                    <StatusBadge item={i} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
