@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import type { DerivedItem, ItemOverride, Status } from '../types';
 import { ITEMS_BY_ID, PRE_SNOOZED_IDS } from '../data/items';
-import { person } from '../data/people';
+import { PEOPLE, person } from '../data/people';
 import { formatTime, formatWhen, tomorrowAt } from '../data/clock';
 import { deriveItems } from '../logic/derive';
 
@@ -217,4 +217,23 @@ export function useStore(): Ctx {
   const c = useContext(StoreCtx);
   if (!c) throw new Error('useStore must be used inside StoreProvider');
   return c;
+}
+
+/** Ranked items with overrides applied, plus the common slices pages need. */
+export function useItems() {
+  const { items, allItems } = useStore();
+  return useMemo(
+    () => ({
+      /** Every visible item, ranked (done and snoozed included). */
+      items,
+      /** Not done, not snoozed, source reachable. */
+      active: items.filter((i) => i.isActive),
+      snoozed: items.filter((i) => i.isSnoozed),
+      /** Look up an item by id, including items from a failed source. */
+      byId: (id: string) => allItems.find((i) => i.id === id),
+      people: PEOPLE,
+      person,
+    }),
+    [items, allItems],
+  );
 }

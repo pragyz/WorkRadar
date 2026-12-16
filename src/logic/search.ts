@@ -48,12 +48,21 @@ const haystack = (i: DerivedItem) =>
 
 const REF_LIKE = /^([a-z]+-\d+|#?\d{3,})$/i;
 
+const STOPWORDS = new Set(['a', 'an', 'the', 'is', 'are', 'was', 'any', 'anything', 'about', 'from', 'for', 'of', 'on', 'in', 'to', 'show', 'me', 'find', 'what', 'which', 'who', 'do', 'does', 'we', 'have', 'has']);
+
+/** The words of a keyword query that carry meaning (filler words removed). */
+export function keywordTokens(keyword: string): string[] {
+  const all = keyword.trim().toLowerCase().replace(/[?!]+/g, '').split(/\s+/).filter(Boolean);
+  const content = all.filter((t) => !STOPWORDS.has(t));
+  return content.length > 0 ? content : all;
+}
+
 export function keywordMatches(i: DerivedItem, keyword: string): boolean {
   const k = keyword.trim().toLowerCase();
   if (!k) return true;
   if (REF_LIKE.test(k)) return i.ref.toLowerCase().includes(k) || i.title.toLowerCase().includes(k);
   const hay = haystack(i);
-  return k.split(/\s+/).every((tok) => hay.includes(tok));
+  return keywordTokens(k).every((tok) => hay.includes(tok));
 }
 
 export function applySearch(items: DerivedItem[], filters: Filter[], keyword: string | undefined, now: Date): DerivedItem[] {

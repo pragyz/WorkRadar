@@ -18,6 +18,8 @@ _Add screenshots here: Dashboard, Priority feed, Item detail, Search._
 
 ## Run
 
+Requires Node 18 or newer. No API keys or backend are needed.
+
 ```bash
 npm install
 npm run dev     # http://localhost:5173
@@ -27,10 +29,14 @@ npm run build
 
 ## Deploy
 
-- **Vercel**: import the repo, framework preset Vite. `vercel.json` rewrites all routes to `index.html`.
-- **Netlify**: build command `npm run build`, publish directory `dist`. `public/_redirects` handles the SPA rewrite.
+- **Vercel**: import the GitHub repo, framework preset Vite (build `npm run build`, output `dist`). `vercel.json` rewrites every route to `index.html`, so `/feed` and `/items/it-01` work on a hard refresh.
+- **Netlify**: build command `npm run build`, publish directory `dist`. `public/_redirects` (`/*  /index.html  200`) handles the SPA rewrite.
+
+The live demo runs in **rule-based mode** (no LLM).
 
 ## Demo script (2 minutes)
+
+Tip: use Demo > Reset demo data first so every run starts the same.
 
 1. Dashboard: read the headline and the cited summary; click a chip to show the source.
 2. Feed: Urgent first, read one "Why ranked" line.
@@ -45,7 +51,26 @@ npm run build
 - **Ranking** (`src/logic/rank.ts`): rule-based tiers (Urgent, Today, FYI), a score inside each tier, and a "why ranked" sentence built from the rules that matched.
 - **Summary** (`src/logic/summary.ts`): templates over the ranked active items. Every line cites at least one item; a line without a source never renders.
 - **Question parser** (`src/logic/searchParser.ts`): keyword and phrase rules turn a question into intent + filters.
-- **Optional LLM hook** (`src/logic/llm.ts`): off by default. If `VITE_LLM_ENDPOINT` is set it POSTs to that endpoint and falls back to the rules on any error or invalid line. No serverless function is included in this repo, so **the demo runs in rule-based mode**.
+- **Optional LLM hook** (`src/logic/llm.ts` + `api/llm.ts`): off by default. See "Optional LLM mode" below.
+
+### Optional LLM mode
+
+With no environment variables the app is fully rule-based and never makes a network call. To let an LLM write the summary and parse questions:
+
+1. Deploy on Vercel (the function lives in `api/llm.ts`).
+2. In the Vercel project settings add `ANTHROPIC_API_KEY` (server only) and, optionally, `LLM_MODEL` (default `claude-haiku-5-5`).
+3. Add `VITE_LLM_ENDPOINT=/api/llm` and redeploy. This value is public; the key is not.
+
+How it stays safe:
+
+- The key is read only inside the serverless function and is never in the browser bundle.
+- The function and the browser both validate the JSON strictly: a summary must have 3 to 5 lines, each citing at least one existing item id; a parsed question may only use the known filters and values.
+- On any error, timeout (8 s), or invalid output the app uses the rule-based result, so the UI never breaks. The UI shows "AI summary" either way.
+- Only the active mock items (title, ref, owner id, priority, status, why-ranked text, body) are sent to the model.
+
+Cost and abuse: the endpoint has no login, so anyone who finds the URL can trigger calls that use your key. Set a spending limit on the key, or leave LLM mode off for public demos. Netlify is not wired for this (the function uses the Vercel handler shape).
+
+**The live demo uses rule-based mode** unless you set the variables above. Copy `.env.example` to `.env.local` to try it locally with `vercel dev`.
 
 ## Known limitations
 

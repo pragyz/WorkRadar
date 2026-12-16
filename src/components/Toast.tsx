@@ -14,7 +14,7 @@ export function Toast() {
     <div className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 pointer-events-none">
       <div
         role="status"
-        className={`pointer-events-auto flex items-center gap-4 rounded-xl px-4 py-3 text-sm text-white shadow-[0_8px_24px_var(--shadow)] ${t.tone === 'ok' ? 'bg-[#05603A]' : 'bg-[var(--toast)]'}`}
+        className={`pointer-events-auto flex items-center gap-4 rounded-xl px-4 py-3 text-sm shadow-[0_8px_24px_var(--shadow)] ${t.tone === 'ok' ? 'border border-[var(--ok-line)] bg-ok-bg text-ok' : 'bg-[var(--toast)] text-white'}`}
       >
         <span>{t.text}</span>
         {t.undo && (

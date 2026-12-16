@@ -33,7 +33,7 @@ export function Sidebar() {
         <NavLink to="/snoozed" className={navCls}><AlarmClock size={18} aria-hidden /> Snoozed</NavLink>
       </nav>
       <div className="hidden min-[900px]:block mt-6 px-3">
-        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)] font-sans">Sources</h2>
+        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--side-text)] font-sans">Sources</h2>
         <ul className="space-y-2">
           {SOURCES.map((s) => {
             const failed = s.key === 'github' && state.githubFailed;
@@ -41,7 +41,7 @@ export function Sidebar() {
               <li key={s.key} className="flex items-center gap-2 text-sm">
                 <span className={`h-2 w-2 rounded-full ${failed ? 'bg-[#F04438]' : 'bg-[#12B76A]'}`} aria-hidden />
                 {s.name}
-                <span className="ml-auto text-[13px] text-[var(--muted)]">{failed ? 'Failed' : s.age}</span>
+                <span className="ml-auto text-[13px] text-[var(--side-text)]">{failed ? 'Failed' : s.age}</span>
               </li>
             );
           })}
@@ -54,7 +54,7 @@ export function Sidebar() {
           <Avatar id="pragya" size={36} />
           <div className="text-sm leading-tight">
             <div className="font-semibold text-white">Pragya Bharti</div>
-            <div className="text-[13px] text-[var(--muted)]">Checkout team · 9 reports</div>
+            <div className="text-[13px] text-[var(--side-text)]">Checkout team · 9 reports</div>
           </div>
         </div>
       </div>

@@ -16,7 +16,7 @@ export function ItemRow({ item }: { item: DerivedItem }) {
         <SourceChip source={item.source} text={sourceRefText(item)} />
         <span className="text-[13px] text-muted">{person(item.ownerId).name} · {formatAge(item.updatedAt)}</span>
       </div>
-      <Link to={`/items/${item.id}`} className="mt-1.5 block text-[16px] font-semibold text-text hover:text-link hover:underline">
+      <Link to={`/items/${item.id}`} className="mt-0.5 flex min-h-11 items-center text-[16px] font-semibold text-text hover:text-link hover:underline">
         {item.title}
       </Link>
       <p className="mt-1 text-[13px] text-muted">Why ranked: {item.why}</p>

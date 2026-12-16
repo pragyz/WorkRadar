@@ -15,6 +15,8 @@ import { useStore } from '../state/store';
 import type { DerivedItem, SummaryLine } from '../types';
 import { usePageTitle } from './usePageTitle';
 
+let handledSummaryTick = 0;
+
 function SummaryCard() {
   const { items, state } = useStore();
   const { now } = state;
@@ -35,7 +37,11 @@ function SummaryCard() {
   };
 
   useEffect(() => { generate(600); /* eslint-disable-next-line */ }, []);
-  useEffect(() => { if (state.summaryTick > 0) generate(3000); /* eslint-disable-next-line */ }, [state.summaryTick]);
+  // The Demo panel's "Show AI summary loading" fires once per click, even if the Dashboard mounts afterwards.
+  useEffect(() => {
+    if (state.summaryTick > handledSummaryTick) { handledSummaryTick = state.summaryTick; generate(3000); }
+    /* eslint-disable-next-line */
+  }, [state.summaryTick]);
 
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const shown = (lines ?? []).filter((l) => l.itemIds.some((id) => byId.has(id)));
@@ -145,7 +151,7 @@ export default function Dashboard() {
       <h1 className="mt-1 text-[32px] font-bold leading-tight">{greet}, Pragya</h1>
       <p className="mt-2 text-[16px] text-text2">
         {h.before}
-        {h.link && <Link to="/feed?tab=urgent" className="font-semibold text-link underline">{h.link}</Link>}
+        {h.link && <Link to="/feed?tab=urgent" className="relative font-semibold text-link underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']">{h.link}</Link>}
         {h.after}
       </p>
 

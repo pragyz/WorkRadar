@@ -28,6 +28,12 @@ describe('ranking', () => {
     expect(items().find((i) => i.id === 'it-03')!.why).toBe('Unblocks PAY-482; no reply from Infra for 2 days.');
     expect(items().find((i) => i.id === 'it-11')!.why).toBe('Shared with you; no deadline.');
   });
+  it('puts the hero items in the expected tiers', () => {
+    const tier = (id: string) => items().find((i) => i.id === id)!.priority;
+    expect(['it-02', 'it-01'].map(tier)).toEqual(['urgent', 'urgent']);
+    expect(['it-06', 'it-07', 'it-08', 'it-03'].map(tier)).toEqual(['today', 'today', 'today', 'today']);
+    expect(tier('it-11')).toBe('fyi');
+  });
   it('gives every item a why line', () => {
     expect(items().every((i) => i.why.length > 0)).toBe(true);
   });
@@ -91,5 +97,48 @@ describe('search results', () => {
   it('matches a ref and returns nothing for an unknown one', () => {
     expect(run('PAY-482').map((i) => i.ref)).toContain('PAY-482');
     expect(run('PAY-999')).toHaveLength(0);
+  });
+});
+
+describe('search: remaining A7.5 accept examples', () => {
+  const run = (q: string) => {
+    const p = parseQuery(q);
+    return { p, r: applySearch(items(), p.filters, p.keyword, now) };
+  };
+  it('"What did the team finish this week?" returns the done and merged items', () => {
+    const { p, r } = run('What did the team finish this week?');
+    expect(p.intent).toBe('what');
+    expect(p.filters.map((f) => f.label)).toEqual(['Status: Done', 'When: This week']);
+    expect(r.every((i) => i.status === 'done')).toBe(true);
+    expect(r.map((i) => i.id)).toEqual(expect.arrayContaining(['it-09', 'it-22', 'it-26', 'it-12', 'it-25']));
+    expect(answerLine('what', r, true)).toMatch(/^\d+ items?, 0 urgent, 0 blocked\. Most recent: /);
+  });
+  it('"Who is blocked on payments?" chips are Status: Blocked and Topic: Payments', () => {
+    expect(parseQuery('Who is blocked on payments?').filters.map((f) => f.label)).toEqual(['Status: Blocked', 'Topic: Payments']);
+  });
+  it('removing the Topic chip widens the results', () => {
+    const p = parseQuery('Who is blocked on payments?');
+    const narrow = applySearch(items(), p.filters, undefined, now);
+    const wide = applySearch(items(), p.filters.filter((f) => f.key !== 'topic'), undefined, now);
+    expect(wide.length).toBeGreaterThanOrEqual(narrow.length);
+    expect(wide.map((i) => i.id)).toEqual(expect.arrayContaining(narrow.map((i) => i.id)));
+  });
+  it('"PAY-482" is a keyword search; "PAY-999" has no results', () => {
+    expect(parseQuery('PAY-482')).toMatchObject({ filters: [], keyword: 'PAY-482' });
+    expect(run('PAY-482').r.map((i) => i.ref)).toContain('PAY-482');
+    expect(run('PAY-999').r).toHaveLength(0);
+    expect(run('#1287').r.map((i) => i.ref)).toEqual(['PR #1287']);
+  });
+  it('ignores filler words in keyword searches', () => {
+    expect(run('Anything from Acme?').r.map((i) => i.ref)).toContain('Acme Corp');
+  });
+  it('detects intents', () => {
+    expect(parseQuery('How many urgent items?').intent).toBe('count');
+    expect(parseQuery('which PRs are open').intent).toBe('what');
+    expect(parseQuery('blocked payments').intent).toBe('list');
+  });
+  it('matches possessive names', () => {
+    expect(run("Rohan's work").r.length).toBeGreaterThan(0);
+    expect(parseQuery("Rohan's work").filters.map((f) => f.key)).toContain('person');
   });
 });

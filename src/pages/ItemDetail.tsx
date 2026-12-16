@@ -80,7 +80,7 @@ export default function ItemDetail() {
   return (
     <div>
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link to="/feed" className="text-link hover:underline">Priority feed</Link> / <span>{item.ref}</span>
+        <Link to="/feed" className="inline-flex min-h-11 items-center text-link hover:underline">Priority feed</Link> / <span>{item.ref}</span>
       </nav>
 
       <header className="mt-3">
@@ -88,7 +88,7 @@ export default function ItemDetail() {
           <PriorityBadge priority={item.priority} />
           <SourceChip source={item.source} text={sourceRefText(item)} />
           {blocked && <BlockedBadge text={`Blocked ${formatDuration(item.signals.blockedSince ?? item.updatedAt, now)}`} />}
-          <StatusBadge item={item} />
+          {!blocked && <StatusBadge item={item} />}
         </div>
         <h1 className="mt-3 text-[32px] font-bold leading-tight">{item.title}</h1>
         <p className="mt-2 max-w-3xl text-text2">{item.body}</p>
@@ -115,7 +115,7 @@ export default function ItemDetail() {
           {renderContext(item.aiContext ?? generatedContext(item, byId))}
         </p>
         <p className="mt-3"><strong>Suggested next step:</strong> {lowerFirst(item.suggestedNext ?? genericNext(item)).replace(/^./, (c) => c.toUpperCase())}</p>
-        <p className="mt-3 text-[13px] text-muted">Generated from {citedCount} linked item{citedCount === 1 ? '' : 's'}. Check sources before acting.</p>
+        <p className="mt-3 text-[13px] text-muted">{citedCount === 0 ? 'Generated from this item.' : `Generated from ${citedCount} linked item${citedCount === 1 ? '' : 's'}.`} Check sources before acting.</p>
       </section>
 
       <div className="mt-5 grid grid-cols-1 gap-5 min-[900px]:grid-cols-[1fr_340px]">

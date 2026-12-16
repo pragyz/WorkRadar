@@ -26,7 +26,7 @@ export default function Snoozed() {
                   <PriorityBadge priority={i.priority} />
                   <SourceChip source={i.source} text={sourceRefText(i)} />
                 </div>
-                <Link to={`/items/${i.id}`} className="mt-1 block font-semibold text-text hover:text-link hover:underline">{i.title}</Link>
+                <Link to={`/items/${i.id}`} className="flex min-h-11 items-center font-semibold text-text hover:text-link hover:underline">{i.title}</Link>
                 <p className="text-[13px] text-muted">Returns {formatWhen(i.snoozedUntil!, state.now)}</p>
               </div>
               <button type="button" className={btnOutline} onClick={() => unsnooze(i.id)}>Unsnooze</button>

@@ -9,8 +9,9 @@ import { StatusBadge } from '../components/StatusBadge';
 import { btnPrimary, card } from '../components/ui';
 import { formatAge } from '../data/clock';
 import { person } from '../data/people';
-import { answerLine, applySearch } from '../logic/search';
-import { FILTER_LABELS, FILTER_OPTIONS, makeFilter, parseQuery, type Filter, type FilterKey } from '../logic/searchParser';
+import { LLM_ENABLED, parseQuestion } from '../logic/llm';
+import { answerLine, applySearch, keywordTokens } from '../logic/search';
+import { FILTER_LABELS, FILTER_OPTIONS, makeFilter, parseQuery, type Filter, type FilterKey, type ParsedQuery } from '../logic/searchParser';
 import { useStore } from '../state/store';
 import { usePageTitle } from './usePageTitle';
 
@@ -18,7 +19,7 @@ const EXAMPLES = ['Who is blocked on payments?', 'Urgent items from support this
 
 function highlight(text: string, kw?: string): ReactNode {
   if (!kw) return text;
-  const tokens = kw.trim().split(/\s+/).filter(Boolean).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const tokens = keywordTokens(kw).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   if (!tokens.length) return text;
   const parts = text.split(new RegExp(`(${tokens.join('|')})`, 'ig'));
   return parts.map((p, i) => (i % 2 === 1 ? <mark key={i}>{p}</mark> : <Fragment key={i}>{p}</Fragment>));
@@ -31,7 +32,16 @@ export default function Search() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const [text, setText] = useState(q);
-  const parsed = useMemo(() => parseQuery(q), [q]);
+  const ruleParsed = useMemo(() => parseQuery(q), [q]);
+  // Rule-based parse is instant; with the optional LLM hook on, its (validated) parse replaces it when it arrives.
+  const [llmParsed, setLlmParsed] = useState<{ q: string; p: ParsedQuery } | null>(null);
+  useEffect(() => {
+    if (!LLM_ENABLED || !q.trim()) return;
+    let live = true;
+    parseQuestion(q).then((p) => live && setLlmParsed({ q, p }));
+    return () => { live = false; };
+  }, [q]);
+  const parsed = llmParsed?.q === q ? llmParsed.p : ruleParsed;
   const [filters, setFilters] = useState<Filter[]>(parsed.filters);
   const [editing, setEditing] = useState<number | null>(null);
 
@@ -131,9 +141,9 @@ export default function Search() {
                   <li key={i.id} className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
                     <PriorityBadge priority={i.priority} />
                     <div className="min-w-60 flex-1">
-                      <Link to={`/items/${i.id}`} className="font-semibold text-text hover:text-link hover:underline">{highlight(i.title, keyword)}</Link>
+                      <Link to={`/items/${i.id}`} className="flex min-h-11 items-center font-semibold text-text hover:text-link hover:underline">{highlight(i.title, keyword)}</Link>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-                        <SourceChip source={i.source} text={sourceRefText(i)} />
+                        <SourceChip source={i.source} text={highlight(sourceRefText(i), keyword)} />
                         <span>{person(i.ownerId).name} · {i.team} · {formatAge(i.updatedAt, now)} ago</span>
                       </div>
                     </div>
