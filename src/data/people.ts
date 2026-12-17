@@ -1,7 +1,7 @@
 import type { Person } from '../types';
 
 export const PEOPLE: Person[] = [
-  { id: 'pragya', name: 'Pragya Bharti', initials: 'PB', role: 'Engineering Manager, Checkout', team: 'Engineering', isManager: true },
+  { id: 'pragya', name: 'Pragya Bharti', initials: 'PB', role: 'Senior Manager | Platform', team: 'Engineering', isManager: true },
   { id: 'rohan', name: 'Rohan Mehta', initials: 'RM', role: 'Backend engineer', team: 'Engineering', isReport: true },
   { id: 'sana', name: 'Sana Khan', initials: 'SK', role: 'Backend engineer', team: 'Engineering', isReport: true },
   { id: 'vikram', name: 'Vikram Nair', initials: 'VN', role: 'Senior engineer', team: 'Engineering', isReport: true },

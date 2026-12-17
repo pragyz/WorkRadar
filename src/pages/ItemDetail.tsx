@@ -1,5 +1,5 @@
 import { Fragment, useMemo } from 'react';
-import { ExternalLink, Sparkles } from 'lucide-react';
+import { ExternalLink, RotateCcw, Sparkles } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { ActionBar } from '../components/ActionBar';
 import { Avatar } from '../components/Avatar';
@@ -9,6 +9,7 @@ import { SOURCE_NAME, SourceChip, citeLabel, sourceRefText } from '../components
 import { StatusBadge } from '../components/StatusBadge';
 import { btnOutline, card } from '../components/ui';
 import { formatAge, formatDuration, formatTime } from '../data/clock';
+import { doneAt } from '../logic/done';
 import { person } from '../data/people';
 import { useStore } from '../state/store';
 import type { DerivedItem, TimelineEvent } from '../types';
@@ -34,19 +35,19 @@ function generatedContext(i: DerivedItem, byId: Map<string, DerivedItem>): strin
 
 export default function ItemDetail() {
   const { id } = useParams();
-  const { allItems, state } = useStore();
+  const { allItems, state, reopen, undo } = useStore();
   const { now, lastAction } = state;
-  const { undo } = useStore();
   const byId = useMemo(() => new Map(allItems.map((i) => [i.id, i])), [allItems]);
   const item = id ? byId.get(id) : undefined;
   usePageTitle(item ? item.ref : 'Item not found');
 
   if (!item) {
-    return <EmptyState title="This item doesn't exist or was removed" text="It may have been deleted in the source tool." actionLabel="Back to the priority feed" to="/feed" />;
+    return <EmptyState page title="This item doesn't exist or was removed" text="It may have been deleted in the source tool." actionLabel="Back to the priority feed" to="/feed" />;
   }
 
   const linked = item.linkedIds.map((l) => byId.get(l)).filter((x): x is DerivedItem => !!x);
-  const blocked = item.status !== 'done' && (item.signals.blocked || item.status === 'blocked');
+  const isDone = item.status === 'done';
+  const blocked = !isDone && (item.signals.blocked || item.status === 'blocked');
   const slaSource = item.signals.slaAt ? item : linked.find((l) => l.signals.slaAt);
   const slaTime = slaSource?.signals.slaAt ? formatTime(slaSource.signals.slaAt) : '';
 
@@ -93,11 +94,27 @@ export default function ItemDetail() {
         <h1 className="mt-3 text-[32px] font-bold leading-tight">{item.title}</h1>
         <p className="mt-2 max-w-3xl text-text2">{item.body}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <ActionBar item={item} />
+          {isDone ? (
+            item.markedDone && (
+              <button type="button" className={btnOutline} onClick={() => reopen(item.id)}>
+                <RotateCcw size={16} aria-hidden /> Reopen
+              </button>
+            )
+          ) : (
+            <ActionBar item={item} />
+          )}
           <a href={item.url} target="_blank" rel="noreferrer" className={`${btnOutline} no-underline`}>
             Open in {SOURCE_NAME[item.source]} <ExternalLink size={15} aria-hidden />
           </a>
         </div>
+        {isDone && (
+          <p className="mt-3 text-sm text-muted">
+            Done {formatTime(doneAt(item))} · {formatAge(doneAt(item), now)} ago
+            {item.markedDone
+              ? '. You marked it done in WorkRadar; the source tool is unchanged. Reopen to bring it back to your feed.'
+              : `. Finished in ${SOURCE_NAME[item.source]}. Reopen it there if more work is needed.`}
+          </p>
+        )}
         {mine && (
           <p role="status" className="mt-3 flex flex-wrap items-center gap-3 rounded-[10px] border border-[var(--ok-line)] bg-ok-bg px-4 py-2 text-sm text-ok">
             {mine.text}

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { RefreshCw, Search as SearchIcon, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, RefreshCw, Search as SearchIcon, Sparkles } from 'lucide-react';
 import { Avatar } from '../components/Avatar';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Skeleton } from '../components/Skeleton';
 import { SourceChip, citeLabel } from '../components/SourceChip';
 import { card } from '../components/ui';
 import { formatAge, formatDateLong, formatTime } from '../data/clock';
-import { person } from '../data/people';
-import { blockedPeople, headline, needsAttention, topWorkToday, whatHappened } from '../logic/dashboard';
+import { firstName, person } from '../data/people';
+import { toDayValue } from '../logic/done';
+import { blockedPeople, glance, headline, needsAttention, topWorkToday, whatHappened } from '../logic/dashboard';
 import { summarize } from '../logic/llm';
 import { updatedLast24h } from '../logic/summary';
 import { useStore } from '../state/store';
@@ -23,6 +24,8 @@ function SummaryCard() {
   const n = updatedLast24h(items, now).length;
   const [lines, setLines] = useState<SummaryLine[] | null>(null);
   const [loading, setLoading] = useState(true);
+  // Collapsed by default so the tiles below stay in view; the first line stays as a preview.
+  const [expanded, setExpanded] = useState(false);
   const latest = useRef({ items, now });
   latest.current = { items, now };
   const run = useRef(0);
@@ -45,6 +48,7 @@ function SummaryCard() {
 
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const shown = (lines ?? []).filter((l) => l.itemIds.some((id) => byId.has(id)));
+  const visible = expanded ? shown : shown.slice(0, 1);
 
   return (
     <section className={`${card} p-5`} aria-labelledby="sum-h">
@@ -57,13 +61,21 @@ function SummaryCard() {
           className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold text-link hover:bg-hover cursor-pointer disabled:opacity-60">
           <RefreshCw size={15} className={loading ? 'wr-spin' : ''} aria-hidden /> Regenerate
         </button>
+        {!loading && shown.length > 1 && (
+          <button
+            type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} aria-controls="sum-lines"
+            className="inline-flex min-h-11 items-center gap-1 rounded-[10px] px-3 text-sm font-semibold text-link hover:bg-hover cursor-pointer"
+          >
+            {expanded ? <>Show less <ChevronUp size={16} aria-hidden /></> : <>Show more <ChevronDown size={16} aria-hidden /></>}
+          </button>
+        )}
       </div>
       <p className="mb-4 text-[13px] text-muted">From {n} items · every line links to its source</p>
       {loading ? (
-        <Skeleton label={`Reading ${n} items from 4 sources…`} />
+        <Skeleton lines={expanded ? 4 : 2} label={`Reading ${n} items from 4 sources…`} />
       ) : (
-        <ul className="space-y-3">
-          {shown.map((l, idx) => (
+        <ul id="sum-lines" className="space-y-3">
+          {visible.map((l, idx) => (
             <li key={idx} className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[15px] leading-relaxed text-text-b" style={{ color: 'var(--text-b)' }}>
               <span>{l.text}</span>
               <span className="inline-flex flex-wrap gap-1.5">
@@ -76,7 +88,170 @@ function SummaryCard() {
           ))}
         </ul>
       )}
-      <p className="mt-4 text-[13px] text-muted">AI generated. Check sources before acting.</p>
+      <p className="mt-2 text-[13px] text-muted">AI generated. Check sources before acting.</p>
+    </section>
+  );
+}
+
+const SLICE: Record<string, string> = { urgent: 'var(--c-urgent)', today: 'var(--c-today)', fyi: 'var(--c-fyi)' };
+const AGE_COLOR: Record<string, string> = { fresh: 'var(--age-1)', mid: 'var(--age-2)', stale: 'var(--age-3)' };
+const rowLink = 'flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm no-underline hover:bg-hover focus-visible:bg-hover';
+
+function ChartCard({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+  return (
+    <section className={`${card} p-5`} aria-label={title}>
+      <h3 className="text-[16px] font-semibold">{title}</h3>
+      {sub && <p className="text-[13px] text-muted">{sub}</p>}
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+interface Arc { value: number; color: string; to?: string; label: string }
+
+/** A ring made of arcs, clockwise from 12 o'clock. An arc with `to` is a link. */
+function Ring({ parts, size = 130, stroke = 20, children, label }: { parts: Arc[]; size?: number; stroke?: number; children: ReactNode; label: string }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const total = parts.reduce((a, x) => a + x.value, 0);
+  const shown = parts.filter((x) => x.value > 0);
+  let offset = 0;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="group" aria-label={label} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--c-track)" strokeWidth={stroke} />
+        {total > 0 && shown.map((x, k) => {
+          const len = (x.value / total) * c;
+          const gap = shown.length > 1 ? 2 : 0;
+          const arc = <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={x.color} strokeWidth={stroke}
+            strokeDasharray={`${Math.max(0, len - gap)} ${c}`} strokeDashoffset={-offset} className={x.to ? 'transition-opacity hover:opacity-75' : ''} />;
+          offset += len;
+          return x.to ? (
+            <Link key={k} to={x.to} aria-label={x.label} className="cursor-pointer outline-offset-2">{arc}</Link>
+          ) : <g key={k}>{arc}</g>;
+        })}
+      </svg>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
+    </div>
+  );
+}
+
+function Glance({ items }: { items: DerivedItem[] }) {
+  const { state } = useStore();
+  const g = glance(items, state.now);
+  const todayStr = toDayValue(state.now);
+  const maxBlocked = Math.max(1, ...g.blocked.map((x) => x.count));
+  const maxWeek = Math.max(1, ...g.week.map((x) => x.count));
+  const weekTotal = g.week.reduce((a, x) => a + x.count, 0);
+  const ageTotal = g.ageing.reduce((a, x) => a + x.count, 0);
+  const pctDone = g.totalToday ? Math.round((g.doneToday / g.totalToday) * 100) : 0;
+  const W = 240, H = 72, PX = 20, PT = 18;
+  const pts = g.week.map((x, k) => [PX + (k * (W - 2 * PX)) / 6, H - PT - (x.count / maxWeek) * (H - 2 * PT - 4)] as const);
+  const line = pts.map((q) => q.join(',')).join(' ');
+  const area = `${PX},${H - PT} ${line} ${W - PX},${H - PT}`;
+
+  return (
+    <section aria-labelledby="glance-h" className="mt-4">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
+        <h2 id="glance-h" className="text-[18px] font-semibold">At a glance</h2>
+        <p className="text-[13px] text-muted">Click a slice, bar, point or label to open those items.</p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-2 min-[1280px]:grid-cols-3">
+        <ChartCard title="Work by priority" sub={`${g.total} open items, not snoozed`}>
+          <div className="flex items-center gap-5">
+            <Ring label="Open work by priority" parts={g.byPriority.map((x) => ({ value: x.count, color: SLICE[x.key], to: `/feed?tab=${x.key}`, label: `${x.label}: ${x.count}. Open the ${x.label} list.` }))}>
+              <span className="text-[28px] font-bold leading-none">{g.total}</span>
+              <span className="text-[12px] text-muted">open</span>
+            </Ring>
+            <ul className="min-w-0 flex-1">
+              {g.byPriority.map((x) => (
+                <li key={x.key}>
+                  <Link to={`/feed?tab=${x.key}`} className={rowLink}>
+                    <span className="inline-block h-3 w-3 rounded-sm" style={{ background: SLICE[x.key] }} aria-hidden />
+                    <span className="font-semibold text-text">{x.label}</span>
+                    <span className="ml-auto text-muted">{x.count}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </ChartCard>
+
+        <ChartCard title="Who is blocked" sub="Blocked items per person. Click a bar to see them.">
+          {g.blocked.length === 0 ? <Empty text="Nobody is blocked." /> : (
+            <ul className="space-y-1">
+              {g.blocked.map((x) => (
+                <li key={x.personId}>
+                  <Link to={`/feed?blocked=${x.personId}`}
+                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-sm no-underline hover:bg-hover focus-visible:bg-hover"
+                    aria-label={`${x.name}: ${x.count} blocked item${x.count === 1 ? '' : 's'}. Open the list.`}>
+                    <span className="w-16 shrink-0 truncate font-medium text-text">{firstName(x.personId)}</span>
+                    <span className="h-4 flex-1 overflow-hidden rounded-full bg-chip" aria-hidden>
+                      <span className="block h-full rounded-full" style={{ width: `${(x.count / maxBlocked) * 100}%`, background: 'var(--c-blocked)' }} />
+                    </span>
+                    <span className="w-5 text-right font-semibold text-text">{x.count}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </ChartCard>
+
+        <ChartCard title="What happened" sub={`${weekTotal} finished in the last 7 days. Click a day to list work finished from then on.`}>
+          <svg viewBox={`0 0 ${W} ${H + 22}`} className="w-full max-w-[340px]" role="group" aria-label="Items finished per day">
+            <line x1={PX} x2={W - PX} y1={H - PT} y2={H - PT} stroke="var(--line2)" strokeWidth="1" />
+            <defs><linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--c-point)" stopOpacity="0.38" /><stop offset="100%" stopColor="var(--c-point)" stopOpacity="0" /></linearGradient></defs>
+            <polygon points={area} fill="url(#spark-fill)" />
+            <polyline points={line} fill="none" stroke="var(--c-point)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+            {pts.map(([x, y], k) => {
+              const d = g.week[k];
+              return (
+                <Link key={k} to={`/done?from=${d.day}`} aria-label={`${d.today ? 'Today' : d.label}: ${d.count} finished. Open the Done list from this day.`} className="cursor-pointer outline-offset-2">
+                  <rect x={x - 17} y={0} width={34} height={H + 22} fill="transparent" />
+                  {d.today && <circle cx={x} cy={y} r={9} fill="var(--c-point)" opacity="0.25" />}
+                  <circle cx={x} cy={y} r={d.today ? 6 : 3} fill={d.today ? 'var(--c-point)' : 'var(--c-dim)'} stroke={d.today ? 'var(--card)' : 'none'} strokeWidth="2" />
+                  {d.count > 0 && <text x={x} y={y - 9} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">{d.count}</text>}
+                  <text x={x} y={H + 14} textAnchor="middle" fontSize="10" fill={d.today ? 'var(--text)' : 'var(--c-label)'} fontWeight={d.today ? 700 : 400}>{d.today ? 'Today' : d.label}</text>
+                </Link>
+              );
+            })}
+          </svg>
+          <p className="mt-1 text-sm text-text2"><span className="font-semibold text-text">{g.week[6].count}</span> finished today</p>
+        </ChartCard>
+
+        <ChartCard title="Done today" sub="Finished out of everything on today's plate. Click to open the list.">
+          <div className="flex items-center gap-5">
+            <Ring size={120} stroke={16} label="Done today"
+              parts={[{ value: g.doneToday, color: 'var(--c-ok)', to: `/done?from=${todayStr}`, label: `${g.doneToday} of ${g.totalToday} done today. Open the Done list.` }, { value: Math.max(0, g.totalToday - g.doneToday), color: 'var(--c-track)', to: '/feed', label: `${g.totalToday - g.doneToday} still open. Open the feed.` }]}>
+              <span className="text-[24px] font-bold leading-none">{pctDone}%</span>
+            </Ring>
+            <ul className="min-w-0 flex-1">
+              <li><Link to={`/done?from=${todayStr}`} className={rowLink}><span className="inline-block h-3 w-3 rounded-sm" style={{ background: 'var(--c-ok)' }} aria-hidden /><span className="font-semibold text-text">Done</span><span className="ml-auto text-muted">{g.doneToday}</span></Link></li>
+              <li><Link to="/feed" className={rowLink}><span className="inline-block h-3 w-3 rounded-sm border border-line2" style={{ background: 'var(--c-track)' }} aria-hidden /><span className="font-semibold text-text">Still open</span><span className="ml-auto text-muted">{g.totalToday - g.doneToday}</span></Link></li>
+            </ul>
+          </div>
+        </ChartCard>
+
+        <ChartCard title="Ageing" sub="Open items by time since the last update. Click to filter the feed.">
+          <div role="group" aria-label="Open items by age" className="flex h-4 gap-0.5 overflow-hidden rounded-full" style={{ background: 'var(--c-track)', boxShadow: '0 0 0 1px var(--line2)' }}>
+            {g.ageing.map((x) => x.count > 0 && (
+              <Link key={x.key} to={`/feed?age=${x.key}`} aria-label={`${x.label}: ${x.count}. Open these in the feed.`}
+                className="block h-full transition-opacity hover:opacity-80" style={{ width: `${(x.count / ageTotal) * 100}%`, minWidth: 18, background: AGE_COLOR[x.key] }} />
+            ))}
+          </div>
+          <ul className="mt-2">
+            {g.ageing.map((x) => (
+              <li key={x.key}>
+                <Link to={`/feed?age=${x.key}`} className={rowLink}>
+                  <span className="inline-block h-3 w-3 rounded-sm" style={{ background: AGE_COLOR[x.key] }} aria-hidden />
+                  <span className="font-semibold text-text">{x.label}</span>
+                  <span className="ml-auto text-muted">{x.count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </ChartCard>
+      </div>
     </section>
   );
 }
@@ -210,6 +385,8 @@ export default function Dashboard() {
           {happened.length === 0 && <Empty text="No updates yet." />}
         </Tile>
       </div>
+
+      <Glance items={items} />
     </div>
   );
 }

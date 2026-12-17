@@ -3,5 +3,5 @@ import { usePageTitle } from './usePageTitle';
 
 export default function NotFound() {
   usePageTitle('Page not found');
-  return <EmptyState title="Page not found" text="This page doesn't exist." actionLabel="Back to the dashboard" to="/" />;
+  return <EmptyState page title="Page not found" text="This page doesn't exist." actionLabel="Back to the dashboard" to="/" />;
 }

@@ -27,6 +27,7 @@ export function deriveItems(
         ...r,
         isSnoozed,
         sourceDown,
+        markedDone: o?.status === 'done',
         isActive: r.status !== 'done' && !isSnoozed && !sourceDown,
         snoozedUntil: isSnoozed ? o?.snoozedUntil : undefined,
         actedAt: o?.actedAt,

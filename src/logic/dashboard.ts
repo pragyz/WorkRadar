@@ -74,3 +74,62 @@ export function headline(urgent: number, blocked: number) {
   }
   return { before: 'All clear. Nothing needs you right now.', link: '', after: '' };
 }
+
+export type AgeKey = 'fresh' | 'mid' | 'stale';
+export const AGE_KEYS: AgeKey[] = ['fresh', 'mid', 'stale'];
+export const AGE_LABEL: Record<AgeKey, string> = { fresh: 'Under 1 day', mid: '1 to 3 days', stale: 'Over 3 days' };
+
+/** How long since the last update: under 1 day, 1 to 3 days, over 3 days. */
+export function ageBucket(i: DerivedItem, now: Date): AgeKey {
+  const d = (now.getTime() - new Date(i.updatedAt).getTime()) / DAY;
+  return d < 1 ? 'fresh' : d <= 3 ? 'mid' : 'stale';
+}
+
+export interface Glance {
+  total: number;
+  byPriority: { key: 'urgent' | 'today' | 'fyi'; label: string; count: number }[];
+  /** One entry per person with active blocked items, most first. */
+  blocked: { personId: string; name: string; count: number }[];
+  /** Items finished per day, oldest first, ending today. */
+  week: { label: string; count: number; today: boolean; day: string }[];
+  doneToday: number;
+  /** Done today plus everything still open. */
+  totalToday: number;
+  /** Open items by days since the last update. */
+  ageing: { key: AgeKey; label: string; count: number }[];
+}
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+/** Numbers for the dashboard charts. Open means not done, not snoozed and not from a failed source. */
+export function glance(items: DerivedItem[], now: Date): Glance {
+  const active = items.filter((i) => i.isActive);
+  const p = (key: 'urgent' | 'today' | 'fyi', label: string) => ({ key, label, count: active.filter((i) => i.priority === key).length });
+
+  const counts = new Map<string, number>();
+  for (const i of active) if (i.signals.blocked || i.status === 'blocked') counts.set(i.ownerId, (counts.get(i.ownerId) ?? 0) + 1);
+  const blocked = [...counts.entries()]
+    .map(([personId, count]) => ({ personId, name: person(personId).name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  const doneStamps = items
+    .filter((i) => i.status === 'done' && !i.sourceDown)
+    .map((i) => startOfDay(new Date(i.markedDone && i.actedAt ? i.actedAt : i.updatedAt)));
+  const today0 = startOfDay(now);
+  const week = Array.from({ length: 7 }, (_, k) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - k));
+    return { label: DAYS[d.getDay()], day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, count: doneStamps.filter((t) => t === d.getTime()).length, today: k === 6 };
+  });
+  const doneToday = doneStamps.filter((t) => t === today0).length;
+
+  return {
+    total: active.length,
+    byPriority: [p('urgent', 'Urgent'), p('today', 'Today'), p('fyi', 'FYI')],
+    blocked,
+    week,
+    doneToday,
+    totalToday: doneToday + active.length,
+    ageing: AGE_KEYS.map((key) => ({ key, label: AGE_LABEL[key], count: active.filter((i) => ageBucket(i, now) === key).length })),
+  };
+}

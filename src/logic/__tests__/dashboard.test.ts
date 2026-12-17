@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deriveItems } from '../derive';
 import { buildSummary } from '../summary';
-import { blockedPeople, headline, needsAttention, topWorkToday, whatHappened } from '../dashboard';
+import { blockedPeople, glance, headline, needsAttention, topWorkToday, whatHappened } from '../dashboard';
 import { ITEMS, PRE_SNOOZED_IDS } from '../../data/items';
 import { tomorrowAt } from '../../data/clock';
 import type { ItemOverride } from '../../types';
@@ -47,5 +47,45 @@ describe('dashboard tiles (A7.1 accept)', () => {
   it('headline variants', () => {
     expect(headline(0, 2).before).toBe('Nothing urgent. 2 people are blocked.');
     expect(headline(0, 0).before).toBe('All clear. Nothing needs you right now.');
+  });
+});
+
+describe('glance chart data', () => {
+  it('priority counts add up to the open items and match the urgent tile', () => {
+    const items = derive();
+    const g = glance(items, now);
+    const active = items.filter((i) => i.isActive).length;
+    expect(g.total).toBe(active);
+    expect(g.byPriority.reduce((a, x) => a + x.count, 0)).toBe(active);
+    expect(g.byPriority[0].count).toBe(needsAttention(items).length);
+    expect(g.ageing.reduce((a, x) => a + x.count, 0)).toBe(active);
+  });
+  it('blocked bars match the blocked people, sorted by count', () => {
+    const items = derive();
+    const g = glance(items, now);
+    expect(g.blocked.map((x) => x.personId).sort()).toEqual(blockedPeople(items, now).map((b) => b.person.id).sort());
+    for (let k = 1; k < g.blocked.length; k++) expect(g.blocked[k - 1].count).toBeGreaterThanOrEqual(g.blocked[k].count);
+  });
+  it('the week has 7 days ending today, and done today counts what you just finished', () => {
+    const before = glance(derive(), now);
+    expect(before.week).toHaveLength(7);
+    expect(before.week[6].today).toBe(true);
+    const target = derive().find((i) => i.isActive)!;
+    const after = glance(derive({ [target.id]: { status: 'done', actedAt: now.toISOString() } }), now);
+    expect(after.doneToday).toBe(before.doneToday + 1);
+    expect(after.totalToday).toBe(before.totalToday);
+    expect(after.week[6].count).toBe(before.week[6].count + 1);
+  });
+  it('is all zeros when every item is done, with no division by zero', () => {
+    const all = Object.fromEntries(ITEMS.map((i) => [i.id, { status: 'done' as const, actedAt: now.toISOString() }]));
+    const g = glance(derive(all), now);
+    expect(g.total).toBe(0);
+    expect(g.blocked).toEqual([]);
+    expect(g.doneToday).toBe(ITEMS.length);
+    expect(g.doneToday).toBe(g.totalToday);
+  });
+  it('ageing buckets split at 1 and 3 days', () => {
+    const g = glance(derive(), now);
+    expect(g.ageing.map((x) => x.label)).toEqual(['Under 1 day', '1 to 3 days', 'Over 3 days']);
   });
 });

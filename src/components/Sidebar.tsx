@@ -1,6 +1,7 @@
-import { Inbox, LayoutDashboard, Search, AlarmClock, Radar } from 'lucide-react';
+import { Inbox, LayoutDashboard, Search, AlarmClock, CheckCircle2, Radar, Users } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useStore } from '../state/store';
+import { buildTeam } from '../logic/team';
 import { Avatar } from './Avatar';
 import { DemoPanel } from './DemoPanel';
 import { ThemeToggle } from './ThemeToggle';
@@ -18,6 +19,8 @@ const navCls = ({ isActive }: { isActive: boolean }) =>
 export function Sidebar() {
   const { items, state } = useStore();
   const urgent = items.filter((i) => i.isActive && i.priority === 'urgent').length;
+  const doneCount = items.filter((i) => i.status === 'done').length;
+  const attention = buildTeam(items, state.now).filter((m) => m.status === 'blocked' || m.status === 'needs_you').length;
   return (
     <aside className="bg-side text-[var(--side-text)] flex flex-wrap items-center gap-x-2 gap-y-1 p-3 min-[900px]:fixed min-[900px]:inset-y-0 min-[900px]:left-0 min-[900px]:w-60 min-[900px]:flex-col min-[900px]:flex-nowrap min-[900px]:items-stretch min-[900px]:p-4">
       <div className="flex items-center gap-2 px-2 font-display text-xl font-bold text-white min-[900px]:mb-4">
@@ -28,6 +31,14 @@ export function Sidebar() {
         <NavLink to="/feed" className={navCls}>
           <Inbox size={18} aria-hidden /> Priority feed
           {urgent > 0 && <span className="ml-auto rounded-full bg-urgent-bg px-2 text-[13px] font-semibold text-urgent" aria-label={`${urgent} urgent`}>{urgent}</span>}
+        </NavLink>
+        <NavLink to="/team" className={navCls}>
+          <Users size={18} aria-hidden /> Team
+          {attention > 0 && <span className="ml-auto rounded-full bg-blocked-bg px-2 text-[13px] font-semibold text-blocked" aria-label={`${attention} need attention`}>{attention}</span>}
+        </NavLink>
+        <NavLink to="/done" className={navCls}>
+          <CheckCircle2 size={18} aria-hidden /> Done
+          {doneCount > 0 && <span className="ml-auto rounded-full bg-chip px-2 text-[13px] font-semibold text-text2" aria-label={`${doneCount} done`}>{doneCount}</span>}
         </NavLink>
         <NavLink to="/search" className={navCls}><Search size={18} aria-hidden /> Search</NavLink>
         <NavLink to="/snoozed" className={navCls}><AlarmClock size={18} aria-hidden /> Snoozed</NavLink>
@@ -54,7 +65,7 @@ export function Sidebar() {
           <Avatar id="pragya" size={36} />
           <div className="text-sm leading-tight">
             <div className="font-semibold text-white">Pragya Bharti</div>
-            <div className="text-[13px] text-[var(--side-text)]">Checkout team · 9 reportees</div>
+            <div className="text-[13px] leading-snug text-[var(--side-text)]">Senior Manager | Platform | 9 reportees</div>
           </div>
         </div>
       </div>

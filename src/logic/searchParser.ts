@@ -96,7 +96,7 @@ export function parseQuery(raw: string): ParsedQuery {
   if (has(q, /\b(done|finish|finished|closed|merged|shipped|completed)\b/)) add('status', 'done');
   if (has(q, /\bsnoozed\b/)) add('status', 'snoozed');
   if (has(q, /\b(urgent|critical|escalated|escalation|escalations)\b/)) add('priority', 'urgent');
-  if (has(q, /\b(support|agents|tickets|queue)\b/)) add('team', 'Support');
+  if (has(q, /\b(support|agents|queue)\b/)) add('team', 'Support');
   if (has(q, /\b(engineering|eng|backend|frontend|developers|engineers|qa)\b/)) add('team', 'Engineering');
   if (has(q, /\b(payments|refunds|refund|checkout|billing|upi)\b/)) add('topic', 'Payments');
   if (has(q, /(\brelease\b|\b4\.12\b)/)) add('topic', 'Release 4.12');

@@ -38,7 +38,7 @@ export function formatAge(iso: string, now: Date = new Date()): string {
 /** '45 minutes', '26 hours', '2 days' (for sentences) */
 export function formatDuration(iso: string, now: Date = new Date()): string {
   const mins = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 60000));
-  if (mins < 60) return `${Math.max(1, mins)} minutes`;
+  if (mins < 60) return Math.max(1, mins) === 1 ? '1 minute' : `${mins} minutes`;
   const hours = Math.floor(mins / 60);
   if (hours < 48) return hours === 1 ? '1 hour' : `${hours} hours`;
   return `${Math.floor(hours / 24)} days`;

@@ -54,7 +54,7 @@ const STOPWORDS = new Set(['a', 'an', 'the', 'is', 'are', 'was', 'any', 'anythin
 export function keywordTokens(keyword: string): string[] {
   const all = keyword.trim().toLowerCase().replace(/[?!]+/g, '').split(/\s+/).filter(Boolean);
   const content = all.filter((t) => !STOPWORDS.has(t));
-  return content.length > 0 ? content : all;
+  return content;
 }
 
 export function keywordMatches(i: DerivedItem, keyword: string): boolean {

@@ -5,10 +5,13 @@ import { ItemRow } from '../components/ItemRow';
 import { SOURCE_NAME } from '../components/SourceChip';
 import { card } from '../components/ui';
 import { formatWhen } from '../data/clock';
+import { AGE_KEYS, AGE_LABEL, ageBucket, type AgeKey } from '../logic/dashboard';
+import { PEOPLE, person } from '../data/people';
 import { useStore } from '../state/store';
 import type { Priority, Source } from '../types';
 import { usePageTitle } from './usePageTitle';
 
+const PEOPLE_IDS = new Set(PEOPLE.map((p) => p.id));
 const TABS: { key: 'all' | Priority; label: string }[] = [
   { key: 'all', label: 'All' }, { key: 'urgent', label: 'Urgent' }, { key: 'today', label: 'Today' }, { key: 'fyi', label: 'FYI' },
 ];
@@ -23,6 +26,11 @@ export default function Feed() {
   const tab = (TABS.find((t) => t.key === params.get('tab'))?.key ?? 'all') as 'all' | Priority;
   const source = (['slack', 'jira', 'github', 'email'] as Source[]).find((s) => s === params.get('source'));
 
+  const age = AGE_KEYS.find((a) => a === params.get('age')) as AgeKey | undefined;
+
+  const blockedId = params.get('blocked') ?? undefined;
+  const blockedName = blockedId && PEOPLE_IDS.has(blockedId) ? person(blockedId).name : undefined;
+
   const set = (k: string, v?: string) => {
     const p = new URLSearchParams(params);
     if (v && v !== 'all') p.set(k, v); else p.delete(k);
@@ -30,7 +38,7 @@ export default function Feed() {
   };
 
   const active = items.filter((i) => i.isActive);
-  const filtered = active.filter((i) => !source || i.source === source);
+  const filtered = active.filter((i) => (!source || i.source === source) && (!age || ageBucket(i, state.now) === age) && (!blockedName || (i.ownerId === blockedId && !!(i.signals.blocked || i.status === 'blocked'))));
   const count = (k: 'all' | Priority) => (k === 'all' ? filtered.length : filtered.filter((i) => i.priority === k).length);
   const visible = filtered.filter((i) => tab === 'all' || i.priority === tab);
   const snoozed = items.filter((i) => i.isSnoozed);
@@ -62,6 +70,28 @@ export default function Feed() {
           </button>
         ))}
       </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="text-[13px] text-muted">Last update</span>
+        {AGE_KEYS.map((a) => (
+          <button
+            key={a} type="button" aria-pressed={age === a} onClick={() => set('age', age === a ? undefined : a)}
+            className={`min-h-11 rounded-full border px-3.5 text-sm cursor-pointer ${age === a ? 'border-[var(--tint-line)] bg-tint font-semibold text-link' : 'border-line2 bg-card text-text2 hover:bg-hover'}`}
+          >
+            {AGE_LABEL[a]}
+          </button>
+        ))}
+      </div>
+
+      {blockedName && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-[13px] text-muted">Showing</span>
+          <button type="button" onClick={() => set('blocked')} aria-label={`Remove filter: blocked items of ${blockedName}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--tint-line)] bg-tint px-3.5 text-sm font-semibold text-link cursor-pointer">
+            Blocked: {blockedName} <span aria-hidden>×</span>
+          </button>
+        </div>
+      )}
 
       <div className="mt-5 space-y-5">
         {active.length === 0 ? (

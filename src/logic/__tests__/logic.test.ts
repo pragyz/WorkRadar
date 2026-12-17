@@ -61,6 +61,7 @@ describe('search parser', () => {
     expect(keys('Who is blocked on payments?')).toEqual(['status:blocked', 'topic:Payments']);
   });
   it('parses urgent support this week', () => {
+    expect(keys('how many tickets Rohan has')).toEqual(['person:rohan']);
     expect(keys('Urgent items from support this week')).toEqual(['priority:urgent', 'team:Support', 'when:this_week']);
   });
   it('treats "waiting on my review" as Waiting, not Blocked', () => {

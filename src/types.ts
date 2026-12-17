@@ -86,6 +86,8 @@ export interface DerivedItem extends RankedItem {
   isActive: boolean;
   /** The source tool failed to load (demo), so the item is hidden. */
   sourceDown: boolean;
+  /** Marked done by the user in WorkRadar (can be reopened), as opposed to done in the source tool. */
+  markedDone: boolean;
   snoozedUntil?: string;
   actedAt?: string;
 }

@@ -1,6 +1,6 @@
 # WorkRadar
 
-WorkRadar is a single AI-ranked view of what a manager's team did, what is stuck and what needs the manager today, built from the tools the team already works in (Slack, Jira, GitHub, Email). The MVP runs on mock data for one manager, Pragya Bharti, who runs the Checkout team (9 reportees). The core loop is **see, understand, act**: read a cited summary, scan a ranked feed with a reason for each rank, open an item, then Assign, Mark done or Snooze. Nothing is written back to the source tools.
+WorkRadar is a single AI-ranked view of what a manager's team did, what is stuck and what needs the manager today, built from the tools the team already works in (Slack, Jira, GitHub, Email). The MVP runs on mock data for one manager, Pragya Bharti, who runs the Platform team (9 reportees). The core loop is **see, understand, act**: read a cited summary, scan a ranked feed with a reason for each rank, open an item, then Assign, Mark done or Snooze. Nothing is written back to the source tools.
 
 ## Screenshots
 
@@ -11,6 +11,8 @@ _Add screenshots here: Dashboard, Priority feed, Item detail, Search._
 - **Dashboard**: headline answer, cited AI summary, four tiles (Needs attention, Top work today, Who is blocked, What happened).
 - **Priority feed**: Urgent / Today / FYI tiers, a "Why ranked" line on every row, tab and source filters.
 - **Item detail**: AI context with source chips, timeline across sources, linked items, people involved.
+- **Team**: one card per reportee with a status (Blocked, Needs you, Working, Nothing open), a one-line summary and their open items. Ordered by who needs attention, with no scores or output rankings.
+- **Done**: everything finished, grouped by day, with a "Done from" date picker and Today / Last 7 days / All time presets. Items you marked done can be reopened.
 - **Natural-language search**: questions become editable filter chips, with a one-line answer.
 - **Actions**: Assign, Snooze, Mark done, Undo; persisted in `localStorage`.
 - **Empty, loading and error states**, reachable from the Demo panel.

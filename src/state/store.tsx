@@ -35,7 +35,7 @@ function load(): Overrides {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed.overrides === 'object') return parsed.overrides;
+      if (parsed && parsed.overrides && typeof parsed.overrides === 'object' && !Array.isArray(parsed.overrides)) return parsed.overrides;
     }
   } catch { /* ignore */ }
   return initialOverrides();
@@ -61,6 +61,11 @@ type Action =
 function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'APPLY': {
+      // A repeat of the same change (e.g. a double click) must not add another undo step.
+      const noop = a.changes.every((c) =>
+        (Object.keys(c.patch) as (keyof ItemOverride)[]).every((k) => state.overrides[c.id]?.[k] === c.patch[k]),
+      );
+      if (noop) return state;
       const overrides = { ...state.overrides };
       const changes: Change[] = [];
       const acted = new Date().toISOString();
@@ -117,6 +122,7 @@ interface Ctx {
   markDone: (id: string) => void;
   snooze: (id: string, until: string) => void;
   unsnooze: (id: string) => void;
+  reopen: (id: string) => void;
   markAllDone: () => void;
   undo: () => void;
   resetDemo: () => void;
@@ -183,6 +189,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'APPLY', changes: [{ id, patch: { snoozedUntil: undefined } }], toast: 'Back in your feed.', last: { id, text: 'Unsnoozed. It is back in your feed.' } });
   }, []);
 
+  const reopen = useCallback((id: string) => {
+    dispatch({
+      type: 'APPLY', changes: [{ id, patch: { status: undefined } }],
+      toast: `Reopened: ${short(ITEMS_BY_ID[id].title)}…`,
+      last: { id, text: 'Reopened. It is back in your feed.' },
+    });
+  }, []);
+
   const markAllDone = useCallback(() => {
     const ids = ref.current.allItems.filter((i) => i.isActive).map((i) => i.id);
     if (ids.length === 0) return;
@@ -207,7 +221,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const triggerSummaryDemo = useCallback(() => dispatch({ type: 'SUMMARY_DEMO' }), []);
 
   const value: Ctx = {
-    state, allItems, items, assign, markDone, snooze, unsnooze, markAllDone, undo, resetDemo,
+    state, allItems, items, assign, markDone, snooze, unsnooze, reopen, markAllDone, undo, resetDemo,
     dismissToast, failGithub, retryGithub, setTileFailed, triggerSummaryDemo,
   };
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
