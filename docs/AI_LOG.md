@@ -27,7 +27,7 @@ One entry per prompt. "What I changed by hand" is left for the author to fill in
 
 ## Prompt 2 / Step 2: Types and mock data (2026-12-17)
 - Prompt: "Read A4 and A5. Do Step 2 only. ... Add a vitest test: 30 items, every linkedId and ownerId exists, every item has a timeline. Temporarily render a plain table of all items on the Dashboard."
-- What the AI generated: `src/data/__tests__/data.test.ts` (6 tests: 30 unique items, 17 people with 9 reports, every link, owner, reporter and actor exists, timelines 1 to 5 events newest first, hero context present, 3 pre-snoozed). Types, clock, people and items already existed.
+- What the AI generated: `src/data/__tests__/data.test.ts` (6 tests: 30 unique items, 17 people with 9 reportees, every link, owner, reporter and actor exists, timelines 1 to 5 events newest first, hero context present, 3 pre-snoozed). Types, clock, people and items already existed.
 - What I changed by hand and why: <fill in>
 - Bugs found and how they were fixed: none.
 - Trade-off or decision: did not replace the Dashboard with a temporary table (the real Dashboard already exists); the feed lists the items instead. Allowed up to 5 timeline events (A4) because the hero item has 5, although the step text says 1 to 3.

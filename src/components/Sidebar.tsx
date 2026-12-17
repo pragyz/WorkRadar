@@ -54,7 +54,7 @@ export function Sidebar() {
           <Avatar id="pragya" size={36} />
           <div className="text-sm leading-tight">
             <div className="font-semibold text-white">Pragya Bharti</div>
-            <div className="text-[13px] text-[var(--side-text)]">Checkout team · 9 reports</div>
+            <div className="text-[13px] text-[var(--side-text)]">Checkout team · 9 reportees</div>
           </div>
         </div>
       </div>

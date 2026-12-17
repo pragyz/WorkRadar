@@ -7,7 +7,7 @@ describe('mock data', () => {
     expect(ITEMS).toHaveLength(30);
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(30);
   });
-  it('has 17 people: 1 manager, 9 reports', () => {
+  it('has 17 people: 1 manager, 9 reportees', () => {
     expect(PEOPLE).toHaveLength(17);
     expect(PEOPLE.filter((p) => p.isReport)).toHaveLength(9);
     expect(PEOPLE.filter((p) => p.isManager).map((p) => p.id)).toEqual(['pragya']);

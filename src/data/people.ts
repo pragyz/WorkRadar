@@ -27,7 +27,7 @@ export const person = (id: string): Person =>
 
 export const firstName = (id: string): string => person(id).name.split(' ')[0];
 
-/** People the Assign menu offers: Pragya ("Me") first, the 9 reports, then Kabir. */
+/** People the Assign menu offers: Pragya ("Me") first, the 9 reportees, then Kabir. */
 export const ASSIGNEES: Person[] = [
   PEOPLE_BY_ID.pragya,
   ...PEOPLE.filter((p) => p.isReport),

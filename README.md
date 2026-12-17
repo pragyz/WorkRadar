@@ -1,6 +1,6 @@
 # WorkRadar
 
-WorkRadar is a single AI-ranked view of what a manager's team did, what is stuck and what needs the manager today, built from the tools the team already works in (Slack, Jira, GitHub, Email). The MVP runs on mock data for one manager, Pragya Bharti, who runs the Checkout team (9 reports). The core loop is **see, understand, act**: read a cited summary, scan a ranked feed with a reason for each rank, open an item, then Assign, Mark done or Snooze. Nothing is written back to the source tools.
+WorkRadar is a single AI-ranked view of what a manager's team did, what is stuck and what needs the manager today, built from the tools the team already works in (Slack, Jira, GitHub, Email). The MVP runs on mock data for one manager, Pragya Bharti, who runs the Checkout team (9 reportees). The core loop is **see, understand, act**: read a cited summary, scan a ranked feed with a reason for each rank, open an item, then Assign, Mark done or Snooze. Nothing is written back to the source tools.
 
 ## Screenshots
 
