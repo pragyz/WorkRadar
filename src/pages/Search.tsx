@@ -53,6 +53,7 @@ export default function Search() {
   const search = useMemo(() => {
     if (!q.trim()) return { results: [] as typeof items, keyword: undefined as string | undefined, note: null as string | null, chips: false };
     if (!chipMode) return { results: applySearch(items, [], parsed.keyword, now), keyword: parsed.keyword, note: null, chips: false };
+    if (filters.length === 0 && !words) return { results: applySearch(items, [], undefined, now), keyword: undefined, note: 'No filters left, so this shows every item. Add a filter or ask again to narrow it down.', chips: false };
     const exact = applySearch(items, filters, words, now);
     if (exact.length > 0 || !words || filters.length === 0) return { results: exact, keyword: words, note: null, chips: filters.length > 0 };
     // Nothing matches the chips and the extra words together: say so, then try the whole question as
