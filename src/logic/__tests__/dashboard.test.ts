@@ -30,6 +30,20 @@ describe('buildSummary', () => {
   });
 });
 
+describe('items cleared in WorkRadar', () => {
+  it('are never reported as the owner finishing the work in the summary', () => {
+    const done = Object.fromEntries(ITEMS.filter((i) => i.status !== 'done').map((i) => [i.id, { status: 'done' as const }]));
+    const items = derive(done);
+    const lines = buildSummary(items, now);
+    const cleared = new Set(items.filter((i) => i.markedDone).map((i) => i.id));
+    expect(cleared.size).toBeGreaterThan(0);
+    for (const l of lines) if (/finished|merged:/.test(l.text)) expect(l.itemIds.some((id) => cleared.has(id))).toBe(false);
+  });
+  it('source-done items are not marked as cleared here', () => {
+    expect(derive().some((i) => i.markedDone)).toBe(false);
+  });
+});
+
 describe('dashboard tiles (A7.1 accept)', () => {
   it('shows 2 urgent, 3 blocked people, and the expected top work', () => {
     const items = derive();
@@ -42,6 +56,7 @@ describe('dashboard tiles (A7.1 accept)', () => {
     expect(needsAttention(items).map((i) => i.id)).toEqual(['it-02']);
     expect(blockedPeople(items, now).map((b) => b.person.id)).not.toContain('rohan');
     expect(whatHappened(items, now)[0].id).toBe('it-01');
+    expect(whatHappened(items, now)[0].markedDone).toBe(true);
     expect(headline(1, 2).before).toMatch(/^1 urgent item and 2 blocked people need you/);
   });
   it('headline variants', () => {

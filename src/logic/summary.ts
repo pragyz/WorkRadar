@@ -75,7 +75,9 @@ export function buildSummary(items: DerivedItem[], now: Date = new Date()): Summ
   // Fill with the most recent finished work when fewer than 3 lines qualify.
   if (lines.length < 3) {
     const recentDone = items
-      .filter((i) => i.status === 'done' && !i.sourceDown)
+      // Only work finished in the source tools. Items you cleared in WorkRadar are still open there,
+      // so "Priya finished: ..." would state something that did not happen.
+      .filter((i) => i.status === 'done' && !i.sourceDown && !i.markedDone)
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
     for (const d of recentDone) {
       if (lines.length >= 3) break;

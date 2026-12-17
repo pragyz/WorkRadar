@@ -48,7 +48,11 @@ export function blockedPeople(items: DerivedItem[], now: Date): BlockedPerson[] 
     .sort((a, b) => new Date(a.since).getTime() - new Date(b.since).getTime());
 }
 
-/** Done work, plus anything merged/done in the last 24h, newest first (items marked done here come first). */
+/**
+ * Done work, plus anything merged/done in the last 24h, newest first (items you cleared here come first).
+ * Items cleared in WorkRadar are still open in the source tool, so the tile labels them as yours
+ * ("You cleared") rather than as the owner's finished work.
+ */
 export function whatHappened(items: DerivedItem[], now: Date) {
   const stamp = (i: DerivedItem) => new Date(i.actedAt ?? i.updatedAt).getTime();
   return items
