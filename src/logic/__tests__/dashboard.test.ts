@@ -66,6 +66,15 @@ describe('glance chart data', () => {
     expect(g.blocked.map((x) => x.personId).sort()).toEqual(blockedPeople(items, now).map((b) => b.person.id).sort());
     for (let k = 1; k < g.blocked.length; k++) expect(g.blocked[k - 1].count).toBeGreaterThanOrEqual(g.blocked[k].count);
   });
+  it('lists the items waiting on you, longest first, and drops them once done', () => {
+    const items = derive();
+    const w = glance(items, now).waiting;
+    expect(w.length).toBe(items.filter((i) => i.isActive && i.signals.waitingOnManager).length);
+    for (let k = 1; k < w.length; k++) expect(w[k - 1].hours).toBeGreaterThanOrEqual(w[k].hours);
+    const after = glance(derive({ [w[0].id]: { status: 'done', actedAt: now.toISOString() } }), now).waiting;
+    expect(after.some((x) => x.id === w[0].id)).toBe(false);
+    expect(after).toHaveLength(w.length - 1);
+  });
   it('the week has 7 days ending today, and done today counts what you just finished', () => {
     const before = glance(derive(), now);
     expect(before.week).toHaveLength(7);

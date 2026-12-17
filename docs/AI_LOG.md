@@ -183,3 +183,9 @@ One entry per prompt. "What I changed by hand" is left for the author to fill in
 - What I changed by hand and why: you gave the exact palette and the instruction to commit with a given message. <fill in anything you adjusted afterwards>
 - Contrast check (computed, dark): label text #8A93A6 on the card is 5.7:1; Urgent 5.1, Today 8.7, Blocked 5.5, accent 6.3 and green 8.3 against the card are all above 3:1 for graphics. Two values you chose are below 3:1 on the card: FYI slate #5B6478 (2.96, just under) and the ageing slate #3B4A66 (1.97). Neither is the only signal: every slice and segment has a text label and a count, and the ageing bar has an outline so its slate segment keeps its shape. Light mode: darker variants are all above 3:1 against white except Today amber (3.5, passes) and the ageing slate (3.5).
 - Trade-off or decision: kept your colours exactly rather than adjusting the two low-contrast slates, because the labels carry the meaning. The donut's amber Today still differs from the blue Today used elsewhere in the app.
+
+## Prompt 25: Waiting on you chart (2026-12-17)
+- Prompt: "add the Waiting on you chart" (after the AI suggested it for the empty slot, and moved "At a glance" under the summary).
+- What the AI generated: `waiting` list in `glance()` (open items that wait on you, longest wait first, since the blocked time or last update), a "Waiting on you" card with one bar per item (top 5), each a link to the item, and a test. Also moved "At a glance" above the tiles at your request.
+- What I changed by hand and why: <fill in>
+- Trade-off or decision: bars use the accent blue, not a priority colour, because waiting time is not a priority level. Speaker prefixes such as "Farhan:" are stripped from titles since the name is already shown. The wait time uses the blocked-since time when there is one, otherwise the last update, so it is an estimate for Slack threads.

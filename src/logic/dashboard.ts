@@ -92,6 +92,8 @@ export interface Glance {
   blocked: { personId: string; name: string; count: number }[];
   /** Items finished per day, oldest first, ending today. */
   week: { label: string; count: number; today: boolean; day: string }[];
+  /** Open items waiting on the manager, longest wait first. */
+  waiting: { id: string; ref: string; title: string; ownerId: string; since: string; hours: number }[];
   doneToday: number;
   /** Done today plus everything still open. */
   totalToday: number;
@@ -127,6 +129,13 @@ export function glance(items: DerivedItem[], now: Date): Glance {
     total: active.length,
     byPriority: [p('urgent', 'Urgent'), p('today', 'Today'), p('fyi', 'FYI')],
     blocked,
+    waiting: active
+      .filter((i) => i.signals.waitingOnManager)
+      .map((i) => {
+        const since = i.signals.blockedSince ?? i.updatedAt;
+        return { id: i.id, ref: i.ref, title: i.title, ownerId: i.ownerId, since, hours: Math.max(0, (now.getTime() - new Date(since).getTime()) / 3_600_000) };
+      })
+      .sort((a, b) => b.hours - a.hours),
     week,
     doneToday,
     totalToday: doneToday + active.length,

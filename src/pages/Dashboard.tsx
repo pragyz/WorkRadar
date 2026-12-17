@@ -6,7 +6,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { Skeleton } from '../components/Skeleton';
 import { SourceChip, citeLabel } from '../components/SourceChip';
 import { card } from '../components/ui';
-import { formatAge, formatDateLong, formatTime } from '../data/clock';
+import { formatAge, formatDateLong, formatDuration, formatTime } from '../data/clock';
 import { firstName, person } from '../data/people';
 import { toDayValue } from '../logic/done';
 import { blockedPeople, glance, headline, needsAttention, topWorkToday, whatHappened } from '../logic/dashboard';
@@ -141,6 +141,7 @@ function Glance({ items }: { items: DerivedItem[] }) {
   const g = glance(items, state.now);
   const todayStr = toDayValue(state.now);
   const maxBlocked = Math.max(1, ...g.blocked.map((x) => x.count));
+  const maxWait = Math.max(1, ...g.waiting.map((x) => x.hours));
   const maxWeek = Math.max(1, ...g.week.map((x) => x.count));
   const weekTotal = g.week.reduce((a, x) => a + x.count, 0);
   const ageTotal = g.ageing.reduce((a, x) => a + x.count, 0);
@@ -151,7 +152,7 @@ function Glance({ items }: { items: DerivedItem[] }) {
   const area = `${PX},${H - PT} ${line} ${W - PX},${H - PT}`;
 
   return (
-    <section aria-labelledby="glance-h" className="mt-4">
+    <section aria-labelledby="glance-h" className="mt-5">
       <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
         <h2 id="glance-h" className="text-[18px] font-semibold">At a glance</h2>
         <p className="text-[13px] text-muted">Click a slice, bar, point or label to open those items.</p>
@@ -251,6 +252,27 @@ function Glance({ items }: { items: DerivedItem[] }) {
             ))}
           </ul>
         </ChartCard>
+
+        <ChartCard title="Waiting on you" sub="Reviews and decisions only you can give, by how long they have waited. Click one to open it.">
+          {g.waiting.length === 0 ? <Empty text="Nothing is waiting on you." /> : (
+            <ul className="space-y-1">
+              {g.waiting.slice(0, 5).map((x) => (
+                <li key={x.id}>
+                  <Link to={`/items/${x.id}`} className="block min-h-11 rounded-lg px-2 py-1.5 text-sm no-underline hover:bg-hover focus-visible:bg-hover"
+                    aria-label={`${firstName(x.ownerId)} is waiting on you: ${x.title}. Waiting ${formatDuration(x.since, state.now)}. Open it.`}>
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate font-medium text-text">{firstName(x.ownerId)} · <span className="font-normal text-text2">{x.title.replace(/^[A-Z][a-z]+:\s+/, '')}</span></span>
+                      <span className="shrink-0 text-muted">{formatDuration(x.since, state.now)}</span>
+                    </span>
+                    <span className="mt-1 block h-3 overflow-hidden rounded-full" style={{ background: 'var(--c-track)' }} aria-hidden>
+                      <span className="block h-full rounded-full" style={{ width: `${Math.max(4, (x.hours / maxWait) * 100)}%`, background: 'var(--c-point)' }} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </ChartCard>
       </div>
     </section>
   );
@@ -345,7 +367,9 @@ export default function Dashboard() {
 
       <SummaryCard />
 
-      <div className="mt-5 grid grid-cols-1 gap-4 min-[900px]:grid-cols-2">
+      <Glance items={items} />
+
+      <div className="mt-6 grid grid-cols-1 gap-4 min-[900px]:grid-cols-2">
         <Tile title="Needs attention" count={`${urgent.length} urgent`} tone="bg-urgent-bg text-urgent" viewAll="/feed?tab=urgent">
           <ul>
             {urgent.slice(0, 3).map((i) => <TileRow key={i.id} item={i} avatarId={i.ownerId} title={i.title} meta={`${person(i.ownerId).name} · ${formatAge(i.updatedAt, now)}`} />)}
@@ -386,7 +410,6 @@ export default function Dashboard() {
         </Tile>
       </div>
 
-      <Glance items={items} />
     </div>
   );
 }
