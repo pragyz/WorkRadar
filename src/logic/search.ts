@@ -51,11 +51,10 @@ const REF_LIKE = /^([a-z]+-\d+|#?\d{3,})$/i;
 
 const STOPWORDS = new Set(['a', 'an', 'the', 'is', 'are', 'was', 'any', 'anything', 'about', 'from', 'for', 'of', 'on', 'in', 'to', 'show', 'me', 'find', 'what', 'which', 'who', 'do', 'does', 'we', 'have', 'has']);
 
-/** The words of a keyword query that carry meaning (filler words removed). */
+/** The words of a keyword query that carry meaning (filler words removed; empty if there are none). */
 export function keywordTokens(keyword: string): string[] {
   const all = keyword.trim().toLowerCase().replace(/[?!]+/g, '').split(/\s+/).filter(Boolean);
-  const content = all.filter((t) => !STOPWORDS.has(t));
-  return content;
+  return all.filter((t) => !STOPWORDS.has(t));
 }
 
 export function keywordMatches(i: DerivedItem, keyword: string): boolean {
@@ -63,7 +62,10 @@ export function keywordMatches(i: DerivedItem, keyword: string): boolean {
   if (!k) return true;
   if (REF_LIKE.test(k)) return i.ref.toLowerCase().includes(k) || i.title.toLowerCase().includes(k);
   const hay = haystack(i);
-  return keywordTokens(k).every((tok) => hay.includes(tok));
+  const tokens = keywordTokens(k);
+  // Only filler words ("the", "is"): matching them would return almost everything.
+  if (tokens.length === 0) return false;
+  return tokens.every((tok) => hay.includes(tok));
 }
 
 /** Chips that share a key are ORed ("support and engineering"); different keys are ANDed. */

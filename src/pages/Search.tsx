@@ -160,7 +160,7 @@ export default function Search() {
           <div className="mt-5">
             {results.length === 0 ? (
               keyword ? (
-                <EmptyState title="No results" text={`No results for "${keyword}". Try a teammate's name or fewer words.`} actionLabel="Clear search" onAction={() => ask('')} />
+                <EmptyState title="No results" text={keywordTokens(keyword).length === 0 ? `"${keyword}" is too common to search for. Try a teammate's name, a ticket number or a topic.` : `No results for "${keyword}". Try a teammate's name or fewer words.`} actionLabel="Clear search" onAction={() => ask('')} />
               ) : (
                 <EmptyState title="No results" text="Nothing matches that question. Try removing a chip, asking more broadly, or one of the examples above. Search covers the last 30 days." actionLabel="Clear filters" onAction={() => { setFilters([]); setWords(undefined); }} />
               )

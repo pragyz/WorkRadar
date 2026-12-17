@@ -131,8 +131,8 @@ describe('search boundaries', () => {
     expect(parseQuery('   ').keyword).toBeUndefined();
     expect(keywordTokens('')).toEqual([]);
   });
-  it('filler-only queries match everything, a real word narrows', () => {
-    expect(applySearch(all, [], 'what', now)).toHaveLength(all.length);
+  it('filler-only queries match nothing, a real word narrows', () => {
+    expect(applySearch(all, [], 'what', now)).toHaveLength(0);
     expect(applySearch(all, [], 'zzzzqqq', now)).toHaveLength(0);
   });
   it('a one-character keyword does not crash', () => expect(() => applySearch(all, [], 'a', now)).not.toThrow());

@@ -158,6 +158,8 @@ describe('search: remaining A7.5 accept examples', () => {
     expect(run('#1287').r.map((i) => i.ref)).toEqual(['PR #1287']);
   });
   it('ignores filler words in keyword searches', () => {
+    expect(run('the').r).toHaveLength(0);
+    expect(run('is').r).toHaveLength(0);
     expect(run('Anything from Acme?').r.map((i) => i.ref)).toContain('Acme Corp');
   });
   it('detects intents', () => {
