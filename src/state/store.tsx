@@ -12,7 +12,7 @@ interface Change { id: string; prev?: ItemOverride }
 interface Toast { id: number; text: string; undo: boolean; tone: 'default' | 'ok' }
 interface LastAction { id: string; text: string }
 
-interface State {
+export interface State {
   overrides: Overrides;
   history: Change[][];
   toast: Toast | null;
@@ -45,7 +45,7 @@ const short = (s: string) => (s.length > 44 ? s.slice(0, 44) : s);
 let toastSeq = 0;
 const mkToast = (text: string, undo = true, tone: Toast['tone'] = 'default'): Toast => ({ id: ++toastSeq, text, undo, tone });
 
-type Action =
+export type Action =
   | { type: 'APPLY'; changes: { id: string; patch: Partial<ItemOverride> }[]; toast: string; last?: LastAction }
   | { type: 'UNDO' }
   | { type: 'RESET' }
@@ -58,7 +58,7 @@ type Action =
   | { type: 'TILE_FAIL'; failed: boolean }
   | { type: 'SUMMARY_DEMO' };
 
-function reducer(state: State, a: Action): State {
+export function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'APPLY': {
       // A repeat of the same change (e.g. a double click) must not add another undo step.
