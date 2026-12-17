@@ -11,7 +11,7 @@ import { formatAge } from '../data/clock';
 import { person } from '../data/people';
 import { LLM_ENABLED, parseQuestion } from '../logic/llm';
 import { answerLine, applySearch, keywordTokens } from '../logic/search';
-import { FILTER_LABELS, FILTER_OPTIONS, makeFilter, parseQuery, type Filter, type FilterKey, type ParsedQuery } from '../logic/searchParser';
+import { FILTER_LABELS, FILTER_OPTIONS, makeFilter, parseQuery, suggestCorrection, type Filter, type FilterKey, type ParsedQuery } from '../logic/searchParser';
 import { useStore } from '../state/store';
 import { usePageTitle } from './usePageTitle';
 
@@ -63,6 +63,7 @@ export default function Search() {
     return { results: applySearch(items, filters, undefined, now), keyword: undefined, note: `Nothing also mentions "${words}". Showing results for the filters only.`, chips: true };
   }, [items, filters, words, q, now, chipMode, parsed.keyword]);
   const { results, keyword } = search;
+  const didYouMean = useMemo(() => (q.trim() && !chipMode && results.length === 0 ? suggestCorrection(q) : null), [q, chipMode, results.length]);
   const answer = q.trim() && search.chips ? answerLine(parsed.intent, results, true) : null;
   const ask = (v: string) => { const p = new URLSearchParams(); if (v.trim()) p.set('q', v.trim()); setParams(p); };
 
@@ -157,6 +158,11 @@ export default function Search() {
             <p className="mt-5 text-sm text-text2">{results.length} keyword match{results.length === 1 ? '' : 'es'} for "{keyword}"</p>
           )}
 
+          {didYouMean && (
+            <p className="mt-5 text-sm text-text2">
+              Did you mean: <button type="button" onClick={() => ask(didYouMean)} className="min-h-11 font-semibold text-link underline cursor-pointer">{didYouMean}</button>?
+            </p>
+          )}
           <div className="mt-5">
             {results.length === 0 ? (
               keyword ? (

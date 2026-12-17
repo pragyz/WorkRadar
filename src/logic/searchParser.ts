@@ -161,3 +161,52 @@ export function parseQuery(raw: string): ParsedQuery {
   if (filters.length > 0) return { intent, filters, keyword: leftover.length ? leftover.join(' ') : undefined };
   return { intent, filters, keyword: original.replace(/[?]+$/, '').trim() || undefined };
 }
+
+/** Words the parser understands, used to fix typos ("blokced" → "blocked"). */
+const VOCAB = [
+  'blocked', 'stuck', 'blocker', 'blockers', 'done', 'finished', 'closed', 'merged', 'shipped', 'completed', 'snoozed',
+  'urgent', 'critical', 'escalated', 'escalation', 'escalations', 'support', 'agents', 'tickets', 'queue',
+  'engineering', 'backend', 'frontend', 'developers', 'engineers', 'payments', 'refunds', 'refund', 'checkout',
+  'billing', 'release', 'slack', 'jira', 'github', 'email', 'emails', 'inbox', 'review', 'approval', 'waiting',
+  'yesterday', 'today', 'week', 'last', 'this', 'who', 'what', 'which', 'many',
+  ...PEOPLE.filter((p) => p.isReport || p.id === 'kabir').map((p) => p.name.split(' ')[0].toLowerCase()),
+];
+const SPELLED: Record<string, string> = { whos: 'who is', whats: "what's", wats: "what's", hw: 'how' };
+
+/** Edit distance counting a swap of two neighbouring letters as one edit. */
+function distance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/**
+ * "Did you mean" for a question that found nothing: fixes small typos against the words the parser
+ * understands. Returns null unless the corrected question turns into at least one filter chip.
+ */
+export function suggestCorrection(raw: string): string | null {
+  let changed = false;
+  const words = raw.trim().toLowerCase().replace(/[?!.,;]+/g, ' ').split(/\s+/).filter(Boolean).map((w) => {
+    if (SPELLED[w]) { changed = true; return SPELLED[w]; }
+    if (w.length < 4 || VOCAB.includes(w) || FILLER.has(w)) return w;
+    const max = w.length >= 6 ? 2 : 1;
+    let best: string | null = null;
+    let bestD = max + 1;
+    for (const v of VOCAB) {
+      const dd = distance(w, v);
+      if (dd < bestD) { best = v; bestD = dd; }
+    }
+    if (best) { changed = true; return best; }
+    return w;
+  });
+  if (!changed) return null;
+  const fixed = words.join(' ');
+  return parseQuery(fixed).filters.length > 0 ? fixed : null;
+}

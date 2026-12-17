@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deriveItems } from '../derive';
 import { buildSummary } from '../summary';
-import { parseQuery } from '../searchParser';
+import { parseQuery, suggestCorrection } from '../searchParser';
 import { applySearch, answerLine } from '../search';
 import { PRE_SNOOZED_IDS } from '../../data/items';
 import { tomorrowAt } from '../../data/clock';
@@ -83,6 +83,12 @@ describe('search parser', () => {
     expect(parseQuery('Who is blocked on payments?').keyword).toBeUndefined();
     expect(parseQuery('What did the team finish this week?').keyword).toBeUndefined();
     expect(parseQuery('show me jira tickets for release 4.12').keyword).toBeUndefined();
+  });
+  it('suggests a fix for typos', () => {
+    expect(suggestCorrection('whos blokced')).toBe('who is blocked');
+    expect(suggestCorrection('urgnet paymnets')).toBe('urgent payments');
+    expect(suggestCorrection('acme')).toBeNull();
+    expect(suggestCorrection('PAY-999')).toBeNull();
   });
   it('falls back to a keyword', () => {
     expect(parseQuery('PAY-482').keyword).toBe('PAY-482');
