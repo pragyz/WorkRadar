@@ -10,6 +10,7 @@ function matchesFilter(i: DerivedItem, f: Filter, now: Date): boolean {
   switch (f.key) {
     case 'status':
       if (f.value === 'blocked') return isBlocked(i);
+      if (f.value === 'not_blocked') return i.status !== 'done' && !i.isSnoozed && !isBlocked(i);
       if (f.value === 'done') return i.status === 'done';
       if (f.value === 'snoozed') return i.isSnoozed;
       return i.status !== 'done' && !i.isSnoozed;

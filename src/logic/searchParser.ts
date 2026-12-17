@@ -33,6 +33,7 @@ const PERSON_OPTIONS = PEOPLE.filter((p) => p.isReport || p.id === 'kabir').map(
 export const FILTER_OPTIONS: Record<FilterKey, { value: string; label: string }[]> = {
   status: [
     { value: 'blocked', label: 'Blocked' },
+    { value: 'not_blocked', label: 'Not blocked' },
     { value: 'done', label: 'Done' },
     { value: 'snoozed', label: 'Snoozed' },
     { value: 'open', label: 'Open' },
@@ -91,6 +92,15 @@ export function parseQuery(raw: string): ParsedQuery {
     add('waiting', 'me');
     q = q.replace(waitingRe, ' ');
   }
+
+  // Negated status words ("not done", "isn't blocked", "without blockers") flip the meaning,
+  // so they are handled first and removed before the plain status words are checked.
+  const NEG = String.raw`(?:not|isn't|isnt|aren't|arent|wasn't|weren't|without|no)\s+(?:yet\s+|been\s+|be\s+)?`;
+  const notDoneRe = new RegExp(`\\b${NEG}(?:done|finished|closed|merged|shipped|completed)\\b|\\b(?:unfinished|undone|incomplete)\\b`, 'g');
+  const notBlockedRe = new RegExp(`\\b${NEG}(?:blocked|stuck|blockers?)\\b|\\bunblocked\\b`, 'g');
+  q = q.replace(/[’]/g, "'");
+  if (notDoneRe.test(q)) { add('status', 'open'); q = q.replace(notDoneRe, ' '); }
+  if (notBlockedRe.test(q)) { add('status', 'not_blocked'); q = q.replace(notBlockedRe, ' '); }
 
   if (has(q, /\b(blocked|stuck|blocker|blockers|waiting on)\b/)) add('status', 'blocked');
   if (has(q, /\b(done|finish|finished|closed|merged|shipped|completed)\b/)) add('status', 'done');

@@ -70,6 +70,13 @@ describe('search parser', () => {
   it('parses finished this week', () => {
     expect(keys('What did the team finish this week?')).toEqual(['status:done', 'when:this_week']);
   });
+  it('understands "not" before a status word', () => {
+    expect(keys("what's not done")).toEqual(['status:open']);
+    expect(keys('What’s not done?')).toEqual(['status:open']);
+    expect(keys('items that are not blocked')).toEqual(['status:not_blocked']);
+    expect(keys("payments work that isn't finished")).toEqual(['status:open', 'topic:Payments']);
+    expect(keys('who is blocked')).toEqual(['status:blocked']);
+  });
   it('falls back to a keyword', () => {
     expect(parseQuery('PAY-482').keyword).toBe('PAY-482');
     expect(parseQuery("Rohan's").filters[0].value).toBe('rohan');
