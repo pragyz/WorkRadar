@@ -108,7 +108,13 @@ export default function Search() {
                     {editing === idx && (
                       <select
                         autoFocus aria-label={`Value for ${FILTER_LABELS[f.key]}`} value={f.value}
-                        onChange={(e) => { setFilters(filters.map((x, i) => (i === idx ? makeFilter(f.key, e.target.value) : x))); setEditing(null); }}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          // Changing a chip to a value another chip already has merges the two instead of duplicating it.
+                          const dup = filters.some((x, i) => i !== idx && x.key === f.key && x.value === v);
+                          setFilters(dup ? filters.filter((_, i) => i !== idx) : filters.map((x, i) => (i === idx ? makeFilter(f.key, v) : x)));
+                          setEditing(null);
+                        }}
                         onBlur={() => setEditing(null)} onKeyDown={(e) => e.key === 'Escape' && setEditing(null)}
                         className="absolute left-0 top-full z-20 mt-1 min-h-11 rounded-lg border border-line2 bg-card px-2 text-text"
                       >
