@@ -1,5 +1,6 @@
 import { Inbox, LayoutDashboard, Search, AlarmClock, CheckCircle2, Radar, Users } from 'lucide-react';
-import { NavLink } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router';
 import { useStore } from '../state/store';
 import { buildTeam } from '../logic/team';
 import { Avatar } from './Avatar';
@@ -21,12 +22,24 @@ export function Sidebar() {
   const urgent = items.filter((i) => i.isActive && i.priority === 'urgent').length;
   const doneCount = items.filter((i) => i.status === 'done').length;
   const attention = buildTeam(items, state.now).filter((m) => m.status === 'blocked' || m.status === 'needs_you').length;
+  const nav = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  // On narrow screens the nav scrolls sideways; keep the current page's link in view.
+  useEffect(() => {
+    const el = nav.current;
+    const active = el?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!el || !active || el.scrollWidth <= el.clientWidth) return;
+    const left = active.offsetLeft - el.offsetLeft;
+    if (left < el.scrollLeft || left + active.offsetWidth > el.scrollLeft + el.clientWidth) {
+      el.scrollTo({ left: Math.max(0, left - (el.clientWidth - active.offsetWidth) / 2) });
+    }
+  }, [pathname]);
   return (
     <aside className="bg-side text-[var(--side-text)] flex flex-wrap items-center gap-x-2 gap-y-1 p-3 min-[900px]:fixed min-[900px]:inset-y-0 min-[900px]:left-0 min-[900px]:w-60 min-[900px]:flex-col min-[900px]:flex-nowrap min-[900px]:items-stretch min-[900px]:p-4">
       <div className="flex items-center gap-2 px-2 font-display text-xl font-bold text-white min-[900px]:mb-4">
         <Radar size={22} aria-hidden /> WorkRadar
       </div>
-      <nav aria-label="Main" className="flex gap-1 overflow-x-auto min-[900px]:flex-col">
+      <nav ref={nav} aria-label="Main" className="flex gap-1 overflow-x-auto min-[900px]:flex-col">
         <NavLink to="/" end className={navCls}><LayoutDashboard size={18} aria-hidden /> Dashboard</NavLink>
         <NavLink to="/feed" className={navCls}>
           <Inbox size={18} aria-hidden /> Priority feed
