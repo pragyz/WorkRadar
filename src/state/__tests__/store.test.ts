@@ -25,4 +25,12 @@ describe('store reducer', () => {
     s = reducer(s, { type: 'UNDO' });
     expect(s.overrides['it-05']?.snoozedUntil).toBe('2099-01-01T09:00:00Z');
   });
+  it('ignores a GitHub retry that finishes after Reset', () => {
+    let s = reducer(base(), { type: 'GITHUB_FAIL', sync: '07:10' });
+    s = reducer(s, { type: 'GITHUB_RETRY' });
+    s = reducer(s, { type: 'RESET' });
+    const after = reducer(s, { type: 'GITHUB_BACK', n: 3 });
+    expect(after).toBe(s);
+    expect(after.toast?.text).toBe('Demo data reset.');
+  });
 });
