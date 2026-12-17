@@ -71,7 +71,7 @@ export default async function handler(req: Req, res: Res) {
       }));
       const ids = new Set(items.map((i) => i.id));
       const out = await callModel(
-        'You write a daily summary for an engineering manager. Use ONLY the items given. Reply with JSON only: {"lines":[{"text":string,"itemIds":string[]}]}. 3 to 5 lines, each one sentence, each citing 1 to 3 item ids taken from the input. Never invent facts or ids.',
+        'You write a daily summary for an engineering manager. Use ONLY the items given. Reply with JSON only: {"lines":[{"text":string,"itemIds":string[]}]}. 3 to 5 lines, each one short sentence of at most 15 words, each citing 1 to 3 item ids taken from the input. Never invent facts or ids.',
         JSON.stringify(items),
       );
       const ok = validSummary(out, ids);

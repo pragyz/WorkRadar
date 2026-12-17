@@ -52,15 +52,13 @@ function SummaryCard() {
 
   return (
     <section className={`${card} p-5`} aria-labelledby="sum-h">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         <h2 id="sum-h" className="text-[20px] font-semibold">Your team in the last 24 hours</h2>
+        <span className="text-[13px] text-muted">From {n} items</span>
         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--tint-line)] bg-tint px-2.5 py-0.5 text-[13px] font-semibold text-link">
           <Sparkles size={13} aria-hidden /> AI summary
         </span>
-        <button type="button" onClick={() => generate(600)} disabled={loading}
-          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold text-link hover:bg-hover cursor-pointer disabled:opacity-60">
-          <RefreshCw size={15} className={loading ? 'wr-spin' : ''} aria-hidden /> Regenerate
-        </button>
+        <div className="ml-auto flex items-center">
         {!loading && shown.length > 1 && (
           <button
             type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} aria-controls="sum-lines"
@@ -69,8 +67,12 @@ function SummaryCard() {
             {expanded ? <>Show less <ChevronUp size={16} aria-hidden /></> : <>Show more <ChevronDown size={16} aria-hidden /></>}
           </button>
         )}
+        <button type="button" onClick={() => generate(600)} disabled={loading}
+          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold text-link hover:bg-hover cursor-pointer disabled:opacity-60">
+          <RefreshCw size={15} className={loading ? 'wr-spin' : ''} aria-hidden /> Regenerate
+        </button>
+        </div>
       </div>
-      <p className="mb-4 text-[13px] text-muted">From {n} items · every line links to its source</p>
       {loading ? (
         <Skeleton lines={expanded ? 4 : 2} label={`Reading ${n} items from 4 sources…`} />
       ) : (
@@ -88,7 +90,6 @@ function SummaryCard() {
           ))}
         </ul>
       )}
-      <p className="mt-2 text-[13px] text-muted">AI generated. Check sources before acting.</p>
     </section>
   );
 }

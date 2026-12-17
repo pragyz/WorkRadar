@@ -196,3 +196,15 @@ One entry per prompt. "What I changed by hand" is left for the author to fill in
 - What I changed by hand and why: <fill in>
 - Bugs found and how they were fixed: the three ageing bar segments were clickable at only 16 px tall; links now overlay the bar at 44 px.
 - Trade-off or decision: the feed filter pages (`?age=`, `?blocked=`) are checked in the browser, not by unit tests, because that logic lives inside the page. A single stale item gives a narrow segment; its legend row is the larger target.
+
+## Prompt 27: Concise AI summary (2026-12-17)
+- Prompt: "make the AI summary concise; remove 'AI generated. Check sources before acting.'; every line links to its source" (the last two are the texts to remove).
+- What the AI generated: shorter summary lines in `src/logic/summary.ts` (for example "Rohan blocked 2 days: needs read access to refunds-db from Infra."), the footer line and the "every line links to its source" text removed from the dashboard card, and the optional LLM prompt in `api/llm.ts` now asks for sentences of at most 15 words.
+- What I changed by hand and why: <fill in>
+- Trade-off or decision: the sources are still shown as chips after every line and the "AI summary" badge stays, so the trust rule (every line cites a source) still holds even though the sentence about it is gone. The "Check sources before acting" note on each item's AI context is unchanged, because you named only the dashboard card. Not tested against a real model: the 15-word limit in the LLM prompt.
+
+## Prompt 28: Summary header layout (2026-12-17)
+- Prompt: "keep this 'From 22 items' after 'Your team in the last 24 hours' in the same line" then "keep show more on the left of regenerate"
+- What the AI generated: "From 22 items" moved into the title line, and the Show more / Show less toggle placed left of Regenerate, both buttons grouped at the right edge so Regenerate stays put while the summary loads.
+- What I changed by hand and why: <fill in>
+- Trade-off or decision: "From 22 items" sits between the title and the AI badge, as asked. The card is about 25 px shorter, so the charts start higher.

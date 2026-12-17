@@ -23,7 +23,7 @@ export function buildSummary(items: DerivedItem[], now: Date = new Date()): Summ
   if (esc) {
     const day = sameDay(new Date(esc.signals.slaAt!), now) ? 'today' : 'tomorrow';
     lines.push({
-      text: `${esc.ref} escalated ${esc.gist ?? 'an issue'}; the SLA breaches at ${formatTime(esc.signals.slaAt!)} ${day} and ${firstName(esc.ownerId)} is waiting on the fix to reply.`,
+      text: `${esc.ref} escalation, ${esc.gist ?? 'an issue'}: SLA breaches ${formatTime(esc.signals.slaAt!)} ${day}.`,
       itemIds: [esc.id],
     });
   }
@@ -31,11 +31,11 @@ export function buildSummary(items: DerivedItem[], now: Date = new Date()): Summ
   // 2. Top blocked P1
   const p1 = active.find((i) => i.signals.sourcePriority === 'P1' && (i.signals.blocked || i.status === 'blocked'));
   if (p1) {
-    const need = (p1.signals.blockedReason ?? '').replace(/^needs\s+/i, '');
+    const reason = (p1.signals.blockedReason ?? '').replace(/^needs\s+/i, 'needs ');
     const since = p1.signals.blockedSince ?? p1.updatedAt;
     const ids = [p1.id, ...p1.linkedIds.filter((id) => items.find((x) => x.id === id && x.isActive && x.source === 'slack'))];
     lines.push({
-      text: `The fix is stuck: ${firstName(p1.ownerId)} has waited ${formatDuration(since, now)}${need ? ` for ${need}` : ''} on ${p1.gist ?? p1.title}.`,
+      text: `${firstName(p1.ownerId)} blocked ${formatDuration(since, now)}${reason ? `: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}` : ''}.`,
       itemIds: ids.slice(0, 2),
     });
   }
@@ -45,7 +45,7 @@ export function buildSummary(items: DerivedItem[], now: Date = new Date()): Summ
   if (review) {
     const since = review.signals.blockedSince ?? review.updatedAt;
     lines.push({
-      text: `Your review is the last one needed on ${review.gist ?? review.title}, open for ${formatDuration(since, now)}.`,
+      text: `Your review is last on ${review.gist ?? review.title} (${formatDuration(since, now)}).`,
       itemIds: [review.id],
     });
   }
@@ -54,7 +54,7 @@ export function buildSummary(items: DerivedItem[], now: Date = new Date()): Summ
   const ask = active.find((i) => i.signals.mentionsManager && i.signals.asksQuestion);
   if (ask) {
     lines.push({
-      text: ask.gist ? `${ask.gist}.` : `${firstName(ask.ownerId)} asked you for a decision: ${ask.title}`,
+      text: `${firstName(ask.ownerId)} needs your decision: ${ask.gist ? ask.gist.split(';')[0] : ask.title.replace(/^[A-Z][a-z]+:\s+/, '')}.`,
       itemIds: [ask.id],
     });
   }
@@ -67,7 +67,7 @@ export function buildSummary(items: DerivedItem[], now: Date = new Date()): Summ
       (i) => i.source === 'github' && i.status === 'done' && /merged/i.test(i.sourceStatus) && now.getTime() - new Date(i.updatedAt).getTime() <= DAY,
     );
     lines.push({
-      text: `${due.topic} is due today with ${st.total - st.done} of ${st.total} checklist items open; ${merged.length} PR${merged.length === 1 ? '' : 's'} merged in the last 24 hours.`,
+      text: `${due.topic} due today: ${st.total - st.done} of ${st.total} items open, ${merged.length} PR${merged.length === 1 ? '' : 's'} merged.`,
       itemIds: [due.id, ...merged.map((m) => m.id)].slice(0, 4),
     });
   }
@@ -80,7 +80,7 @@ export function buildSummary(items: DerivedItem[], now: Date = new Date()): Summ
     for (const d of recentDone) {
       if (lines.length >= 3) break;
       const verb = /merged/i.test(d.sourceStatus) ? 'merged' : 'finished';
-      lines.push({ text: `${firstName(d.ownerId)} ${verb}: ${d.title}.`, itemIds: [d.id] });
+      lines.push({ text: `${firstName(d.ownerId)} ${verb}: ${d.title.replace(/\.$/, '')}.`, itemIds: [d.id] });
     }
   }
 
