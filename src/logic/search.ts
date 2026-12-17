@@ -66,10 +66,15 @@ export function keywordMatches(i: DerivedItem, keyword: string): boolean {
   return keywordTokens(k).every((tok) => hay.includes(tok));
 }
 
+/** Chips that share a key are ORed ("support and engineering"); different keys are ANDed. */
+export function matchesFilters(i: DerivedItem, filters: Filter[], now: Date): boolean {
+  const byKey = new Map<string, Filter[]>();
+  for (const f of filters) byKey.set(f.key, [...(byKey.get(f.key) ?? []), f]);
+  return [...byKey.values()].every((group) => group.some((f) => matchesFilter(i, f, now)));
+}
+
 export function applySearch(items: DerivedItem[], filters: Filter[], keyword: string | undefined, now: Date): DerivedItem[] {
-  const out = items.filter(
-    (i) => filters.every((f) => matchesFilter(i, f, now)) && (!keyword || keywordMatches(i, keyword)),
-  );
+  const out = items.filter((i) => matchesFilters(i, filters, now) && (!keyword || keywordMatches(i, keyword)));
   const doneOnly = filters.some((f) => f.key === 'status' && f.value === 'done');
   if (doneOnly) out.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   return out;

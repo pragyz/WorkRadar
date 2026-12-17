@@ -102,6 +102,13 @@ describe('search results', () => {
   it('finds Acme for urgent support items', () => {
     expect(run('Urgent items from support this week').map((i) => i.id)).toContain('it-02');
   });
+  it('ORs two values of the same filter', () => {
+    const both = run('support and engineering blocked');
+    expect(both.length).toBeGreaterThan(0);
+    const teams = new Set(both.map((i) => i.team));
+    expect(teams).toEqual(new Set(['Support', 'Engineering']));
+    expect(run('jira github').length).toBe(run('jira').length + run('github').length);
+  });
   it('matches a ref and returns nothing for an unknown one', () => {
     expect(run('PAY-482').map((i) => i.ref)).toContain('PAY-482');
     expect(run('PAY-999')).toHaveLength(0);

@@ -52,7 +52,9 @@ export default function Search() {
   const answer = q.trim() ? answerLine(parsed.intent, results, filters.length > 0) : null;
   const ask = (v: string) => { const p = new URLSearchParams(); if (v.trim()) p.set('q', v.trim()); setParams(p); };
 
-  const addable = (Object.keys(FILTER_LABELS) as FilterKey[]).filter((k) => !filters.some((f) => f.key === k));
+  // A key can hold more than one value (they are ORed), so offer every value not already used.
+  const unused = (k: FilterKey) => FILTER_OPTIONS[k].filter((o) => !filters.some((f) => f.key === k && f.value === o.value));
+  const addable = (Object.keys(FILTER_LABELS) as FilterKey[]).filter((k) => unused(k).length > 0);
 
   return (
     <div>
@@ -106,7 +108,7 @@ export default function Search() {
                     {(close) => addable.map((k) => (
                       <div key={k} role="group" aria-label={FILTER_LABELS[k]}>
                         <p className="px-3 pt-2 text-[13px] font-semibold text-muted">{FILTER_LABELS[k]}</p>
-                        {FILTER_OPTIONS[k].slice(0, 8).map((o) => (
+                        {unused(k).slice(0, 8).map((o) => (
                           <button key={o.value} type="button" role="menuitem" className={menuItem} onClick={() => { close(); setFilters([...filters, makeFilter(k, o.value)]); }}>{o.label}</button>
                         ))}
                       </div>
