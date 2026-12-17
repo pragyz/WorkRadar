@@ -347,7 +347,8 @@ export default function Dashboard() {
   const happened = whatHappened(items, now);
   const h = headline(urgent.length, blocked.length);
   const hour = now.getHours();
-  const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  // Before 5 am it is still "evening", not "morning".
+  const greet = hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening';
   const sources = state.githubFailed ? 3 : 4;
 
   return (
