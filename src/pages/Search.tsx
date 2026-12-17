@@ -43,13 +43,26 @@ export default function Search() {
   }, [q]);
   const parsed = llmParsed?.q === q ? llmParsed.p : ruleParsed;
   const [filters, setFilters] = useState<Filter[]>(parsed.filters);
+  // With chips, words the chips did not use ("acme" in "emails from acme") become a removable Words chip.
+  const chipMode = parsed.filters.length > 0;
+  const [words, setWords] = useState<string | undefined>(chipMode ? parsed.keyword : undefined);
   const [editing, setEditing] = useState<number | null>(null);
 
-  useEffect(() => { setText(q); setFilters(parsed.filters); setEditing(null); }, [q, parsed]);
+  useEffect(() => { setText(q); setFilters(parsed.filters); setWords(parsed.filters.length > 0 ? parsed.keyword : undefined); setEditing(null); }, [q, parsed]);
 
-  const keyword = filters.length === 0 ? parsed.keyword : undefined;
-  const results = useMemo(() => (q.trim() ? applySearch(items, filters, keyword, now) : []), [items, filters, keyword, q, now]);
-  const answer = q.trim() ? answerLine(parsed.intent, results, filters.length > 0) : null;
+  const search = useMemo(() => {
+    if (!q.trim()) return { results: [] as typeof items, keyword: undefined as string | undefined, note: null as string | null, chips: false };
+    if (!chipMode) return { results: applySearch(items, [], parsed.keyword, now), keyword: parsed.keyword, note: null, chips: false };
+    const exact = applySearch(items, filters, words, now);
+    if (exact.length > 0 || !words || filters.length === 0) return { results: exact, keyword: words, note: null, chips: filters.length > 0 };
+    // Nothing matches the chips and the extra words together: say so, then try the whole question as
+    // a keyword, and otherwise the chips alone.
+    const kwOnly = parsed.keyword !== words ? applySearch(items, [], q, now) : [];
+    if (kwOnly.length > 0) return { results: kwOnly, keyword: q, note: `Nothing matches the filters plus "${words}". Showing keyword matches for "${q}" instead.`, chips: false };
+    return { results: applySearch(items, filters, undefined, now), keyword: undefined, note: `Nothing also mentions "${words}". Showing results for the filters only.`, chips: true };
+  }, [items, filters, words, q, now, chipMode, parsed.keyword]);
+  const { results, keyword } = search;
+  const answer = q.trim() && search.chips ? answerLine(parsed.intent, results, true) : null;
   const ask = (v: string) => { const p = new URLSearchParams(); if (v.trim()) p.set('q', v.trim()); setParams(p); };
 
   // A key can hold more than one value (they are ORed), so offer every value not already used.
@@ -83,7 +96,7 @@ export default function Search() {
 
       {q.trim() && (
         <>
-          {parsed.filters.length > 0 && (
+          {chipMode && (
             <section className="mt-5" aria-label="Understood as">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-text2">Understood as</span>
@@ -103,6 +116,12 @@ export default function Search() {
                     )}
                   </span>
                 ))}
+                {words && (
+                  <span className="inline-flex items-center rounded-full border border-[var(--tint-line)] bg-tint text-sm text-link">
+                    <span className="pl-3.5 pr-2 font-medium">Words: {words}</span>
+                    <button type="button" aria-label={`Remove Words: ${words}`} onClick={() => setWords(undefined)} className="flex min-h-11 min-w-9 items-center justify-center rounded-r-full pr-2 cursor-pointer"><X size={14} aria-hidden /></button>
+                  </span>
+                )}
                 {addable.length > 0 && (
                   <MenuButton className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-line2 px-3.5 text-sm text-text2 hover:bg-hover cursor-pointer" label={<><Plus size={14} aria-hidden /> Add filter</>}>
                     {(close) => addable.map((k) => (
@@ -126,7 +145,8 @@ export default function Search() {
               <p className="mt-1">{answer}</p>
             </section>
           )}
-          {!answer && keyword && results.length > 0 && (
+          {search.note && <p role="status" className="mt-5 text-sm text-text2">{search.note}</p>}
+          {!answer && !search.note && keyword && results.length > 0 && (
             <p className="mt-5 text-sm text-text2">{results.length} keyword match{results.length === 1 ? '' : 'es'} for "{keyword}"</p>
           )}
 
@@ -135,7 +155,7 @@ export default function Search() {
               keyword ? (
                 <EmptyState title="No results" text={`No results for "${keyword}". Try a teammate's name or fewer words.`} actionLabel="Clear search" onAction={() => ask('')} />
               ) : (
-                <EmptyState title="No results" text="Nothing matches that question. Try removing a chip, asking more broadly, or one of the examples above. Search covers the last 30 days." actionLabel="Clear filters" onAction={() => setFilters([])} />
+                <EmptyState title="No results" text="Nothing matches that question. Try removing a chip, asking more broadly, or one of the examples above. Search covers the last 30 days." actionLabel="Clear filters" onAction={() => { setFilters([]); setWords(undefined); }} />
               )
             ) : (
               <ul className={card}>

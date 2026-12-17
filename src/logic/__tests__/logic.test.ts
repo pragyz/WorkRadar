@@ -77,6 +77,13 @@ describe('search parser', () => {
     expect(keys("payments work that isn't finished")).toEqual(['status:open', 'topic:Payments']);
     expect(keys('who is blocked')).toEqual(['status:blocked']);
   });
+  it('keeps words the chips did not use as a keyword', () => {
+    expect(parseQuery('emails from acme')).toMatchObject({ keyword: 'acme' });
+    expect(keys('emails from acme')).toEqual(['source:email']);
+    expect(parseQuery('Who is blocked on payments?').keyword).toBeUndefined();
+    expect(parseQuery('What did the team finish this week?').keyword).toBeUndefined();
+    expect(parseQuery('show me jira tickets for release 4.12').keyword).toBeUndefined();
+  });
   it('falls back to a keyword', () => {
     expect(parseQuery('PAY-482').keyword).toBe('PAY-482');
     expect(parseQuery("Rohan's").filters[0].value).toBe('rohan');
@@ -108,6 +115,12 @@ describe('search results', () => {
     const teams = new Set(both.map((i) => i.team));
     expect(teams).toEqual(new Set(['Support', 'Engineering']));
     expect(run('jira github').length).toBe(run('jira').length + run('github').length);
+  });
+  it('"emails from acme" returns only the Acme emails', () => {
+    const r = run('emails from acme');
+    expect(r.length).toBeGreaterThan(0);
+    expect(r.length).toBeLessThan(run('emails').length);
+    expect(r.every((i) => i.source === 'email' && /acme/i.test(`${i.title} ${i.ref} ${i.body}`))).toBe(true);
   });
   it('matches a ref and returns nothing for an unknown one', () => {
     expect(run('PAY-482').map((i) => i.ref)).toContain('PAY-482');

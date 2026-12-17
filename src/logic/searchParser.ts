@@ -75,12 +75,26 @@ export function makeFilter(key: FilterKey, value: string): Filter {
   return { key, value, label: `${FILTER_LABELS[key]}: ${opt?.label ?? value}` };
 }
 
-const has = (q: string, re: RegExp) => re.test(q);
+/** Question words and filler that never make a useful keyword on their own. */
+const FILLER = new Set(
+  (`a an the is are was were be been being am do does did doing have has had having
+  any anything anyone anybody some someone something every everyone everything all
+  about from for of on in to at by with into over under up out off as and or but nor so if than then
+  show me find list get give tell see check look let need needs needed want please
+  what what's whats which who who's whos whose whom how many much why when where there here
+  i my mine we our us you your yours they them their it its this that these those he she his her
+  can could should would will shall may might must still yet just also only now new latest recent recently lately
+  item items thing things stuff work works working task tasks ticket tickets issue issues team teams people person anybody
+  status update updates happening happened going on open opened right currently today's`)
+    .split(/\s+/)
+    .filter(Boolean),
+);
 
 /** Parse a natural-language question into intent + filters (rule-based, no network). */
 export function parseQuery(raw: string): ParsedQuery {
   const original = raw.trim();
-  let q = ` ${original.toLowerCase().replace(/[?!.,;]+/g, ' ').replace(/\s+/g, ' ')} `;
+  let q = ` ${original.toLowerCase().replace(/[’]/g, "'").replace(/[?!.,;]+/g, ' ').replace(/\s+/g, ' ')} `;
+  const norm = q;
   const filters: Filter[] = [];
   const add = (key: FilterKey, value: string) => {
     if (!filters.some((f) => f.key === key && f.value === value)) filters.push(makeFilter(key, value));
@@ -98,39 +112,52 @@ export function parseQuery(raw: string): ParsedQuery {
   const NEG = String.raw`(?:not|isn't|isnt|aren't|arent|wasn't|weren't|without|no)\s+(?:yet\s+|been\s+|be\s+)?`;
   const notDoneRe = new RegExp(`\\b${NEG}(?:done|finished|closed|merged|shipped|completed)\\b|\\b(?:unfinished|undone|incomplete)\\b`, 'g');
   const notBlockedRe = new RegExp(`\\b${NEG}(?:blocked|stuck|blockers?)\\b|\\bunblocked\\b`, 'g');
-  q = q.replace(/[’]/g, "'");
   if (notDoneRe.test(q)) { add('status', 'open'); q = q.replace(notDoneRe, ' '); }
   if (notBlockedRe.test(q)) { add('status', 'not_blocked'); q = q.replace(notBlockedRe, ' '); }
 
-  if (has(q, /\b(blocked|stuck|blocker|blockers|waiting on)\b/)) add('status', 'blocked');
-  if (has(q, /\b(done|finish|finished|closed|merged|shipped|completed)\b/)) add('status', 'done');
-  if (has(q, /\bsnoozed\b/)) add('status', 'snoozed');
-  if (has(q, /\b(urgent|critical|escalated|escalation|escalations)\b/)) add('priority', 'urgent');
-  if (has(q, /\b(support|agents|queue)\b/)) add('team', 'Support');
-  if (has(q, /\b(engineering|eng|backend|frontend|developers|engineers|qa)\b/)) add('team', 'Engineering');
-  if (has(q, /\b(payments|refunds|refund|checkout|billing|upi)\b/)) add('topic', 'Payments');
-  if (has(q, /(\brelease\b|\b4\.12\b)/)) add('topic', 'Release 4.12');
-  if (has(q, /\bslack\b/)) add('source', 'slack');
-  if (has(q, /\bjira\b/)) add('source', 'jira');
-  if (has(q, /(\bgithub\b|\bprs?\b|\bpull requests?\b)/)) add('source', 'github');
-  if (has(q, /\b(email|emails|mail|inbox)\b/)) add('source', 'email');
+  // Each matched phrase is removed from q, so whatever is left over can be kept as a keyword.
+  const take = (re: RegExp) => {
+    const g = new RegExp(re.source, 'g');
+    if (!g.test(q)) return false;
+    q = q.replace(g, ' ');
+    return true;
+  };
 
-  if (has(q, /\blast week\b/)) add('when', 'last_week');
-  else if (has(q, /\bthis week\b/)) add('when', 'this_week');
-  else if (has(q, /\byesterday\b/)) add('when', 'yesterday');
-  else if (has(q, /\btoday\b/)) add('when', 'today');
+  if (take(/\b(blocked|stuck|blocker|blockers|waiting on)\b/)) add('status', 'blocked');
+  if (take(/\b(done|finish|finished|closed|merged|shipped|completed)\b/)) add('status', 'done');
+  if (take(/\bsnoozed\b/)) add('status', 'snoozed');
+  if (take(/\b(urgent|critical|escalated|escalation|escalations)\b/)) add('priority', 'urgent');
+  if (take(/\b(support|agents|queue)\b/)) add('team', 'Support');
+  if (take(/\b(engineering|eng|backend|frontend|developers|engineers|qa)\b/)) add('team', 'Engineering');
+  if (take(/\b(payments|payment|refunds|refund|checkout|billing|upi)\b/)) add('topic', 'Payments');
+  if (take(/(\brelease\b|\b4[. ]?12\b)/)) add('topic', 'Release 4.12');
+  if (take(/\bslack\b/)) add('source', 'slack');
+  if (take(/\bjira\b/)) add('source', 'jira');
+  if (take(/(\bgithub\b|\bprs?\b|\bpull requests?\b)/)) add('source', 'github');
+  if (take(/\b(email|emails|mail|inbox)\b/)) add('source', 'email');
+
+  if (take(/\blast week\b/)) add('when', 'last_week');
+  else if (take(/\bthis week\b/)) add('when', 'this_week');
+  else if (take(/\byesterday\b/)) add('when', 'yesterday');
+  else if (take(/\btoday\b/)) add('when', 'today');
 
   for (const p of PEOPLE) {
     if (!p.isReport && p.id !== 'kabir') continue;
     const first = p.name.split(' ')[0].toLowerCase();
-    if (has(q, new RegExp(`\\b${first}(?:'s|’s)?\\b`)) || has(q, new RegExp(`\\b${p.name.toLowerCase()}\\b`))) add('person', p.id);
+    if (take(new RegExp(`\\b${p.name.toLowerCase()}(?:'s)?\\b`)) || take(new RegExp(`\\b${first}(?:'s)?\\b`))) add('person', p.id);
   }
 
-  const t = q.trim();
+  const t = norm.trim();
   let intent: Intent = 'list';
   if (/^who\b/.test(t)) intent = 'who';
   else if (/^how many\b/.test(t)) intent = 'count';
   else if (/^(what|which|any)\b/.test(t)) intent = 'what';
 
-  return filters.length > 0 ? { intent, filters } : { intent, filters, keyword: original.replace(/[?]+$/, '').trim() || undefined };
+  // Words the chips did not use ("acme" in "emails from acme") stay as a keyword next to the chips.
+  const leftover = q
+    .split(/\s+/)
+    .map((w) => w.replace(/'s$/, '').replace(/^[^\p{L}\p{N}#]+|[^\p{L}\p{N}]+$/gu, ''))
+    .filter((w) => w.length > 1 && !FILLER.has(w));
+  if (filters.length > 0) return { intent, filters, keyword: leftover.length ? leftover.join(' ') : undefined };
+  return { intent, filters, keyword: original.replace(/[?]+$/, '').trim() || undefined };
 }
