@@ -49,7 +49,7 @@ function SnoozedRow({ item: i, now, onUnsnooze }: { item: DerivedItem; now: Date
         <Link to={`/items/${i.id}`} className="flex min-h-11 items-center font-semibold text-text hover:text-link hover:underline">{i.title}</Link>
         <p className="text-[13px] text-muted">Returns {formatWhen(i.snoozedUntil!, now)}</p>
       </div>
-      <button type="button" disabled={leaving} className={`${btnOutline} disabled:opacity-60`} onClick={click}>Unsnooze</button>
+      <button type="button" disabled={leaving} className={btnOutline} onClick={click}>Unsnooze</button>
     </li>
   );
 }
