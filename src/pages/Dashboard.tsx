@@ -234,11 +234,19 @@ function Glance({ items }: { items: DerivedItem[] }) {
         </ChartCard>
 
         <ChartCard title="Ageing" sub="Open items by time since the last update. Click to filter the feed.">
-          <div role="group" aria-label="Open items by age" className="flex h-4 gap-0.5 overflow-hidden rounded-full" style={{ background: 'var(--c-track)', boxShadow: '0 0 0 1px var(--line2)' }}>
-            {g.ageing.map((x) => x.count > 0 && (
-              <Link key={x.key} to={`/feed?age=${x.key}`} aria-label={`${x.label}: ${x.count}. Open these in the feed.`}
-                className="block h-full transition-opacity hover:opacity-80" style={{ width: `${(x.count / ageTotal) * 100}%`, minWidth: 18, background: AGE_COLOR[x.key] }} />
-            ))}
+          <div className="relative my-3.5">
+            <div className="flex h-4 gap-0.5 overflow-hidden rounded-full" style={{ background: 'var(--c-track)', boxShadow: '0 0 0 1px var(--line2)' }} aria-hidden>
+              {g.ageing.map((x) => x.count > 0 && (
+                <span key={x.key} className="block h-full" style={{ width: `${(x.count / ageTotal) * 100}%`, minWidth: 18, background: AGE_COLOR[x.key] }} />
+              ))}
+            </div>
+            {/* Links sit over the bar and are taller than it, so they are easy to hit. */}
+            <div role="group" aria-label="Open items by age" className="absolute inset-x-0 -inset-y-3.5 flex gap-0.5">
+              {g.ageing.map((x) => x.count > 0 && (
+                <Link key={x.key} to={`/feed?age=${x.key}`} aria-label={`${x.label}: ${x.count}. Open these in the feed.`}
+                  className="block h-full rounded-md hover:bg-white/10" style={{ width: `${(x.count / ageTotal) * 100}%`, minWidth: 18 }} />
+              ))}
+            </div>
           </div>
           <ul className="mt-2">
             {g.ageing.map((x) => (

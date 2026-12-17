@@ -189,3 +189,10 @@ One entry per prompt. "What I changed by hand" is left for the author to fill in
 - What the AI generated: `waiting` list in `glance()` (open items that wait on you, longest wait first, since the blocked time or last update), a "Waiting on you" card with one bar per item (top 5), each a link to the item, and a test. Also moved "At a glance" above the tiles at your request.
 - What I changed by hand and why: <fill in>
 - Trade-off or decision: bars use the accent blue, not a priority colour, because waiting time is not a priority level. Speaker prefixes such as "Farhan:" are stripped from titles since the name is already shown. The wait time uses the blocked-since time when there is one, otherwise the last update, so it is an estimate for Slack threads.
+
+## Prompt 26: Unit and exploratory tests for everything, including the charts (2026-12-17)
+- Prompt: "ok, now do unit test and exploratory tests with all the features including graphs"
+- What the AI generated: ran type check, 84 unit tests and the build; ran browser sessions for the charts, the new feed filters, live updates after actions, the Demo flows (GitHub failure, tile failure, clear the feed, reset), layout at six widths in both themes and keyboard focus; added the results to `docs/EXPLORATORY_TESTS.md`.
+- What I changed by hand and why: <fill in>
+- Bugs found and how they were fixed: the three ageing bar segments were clickable at only 16 px tall; links now overlay the bar at 44 px.
+- Trade-off or decision: the feed filter pages (`?age=`, `?blocked=`) are checked in the browser, not by unit tests, because that logic lives inside the page. A single stale item gives a narrow segment; its legend row is the larger target.

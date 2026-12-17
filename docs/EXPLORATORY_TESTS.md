@@ -31,6 +31,26 @@ Manual, session-based tests of every page, run in a real browser against the dev
 
 Not done: the 30-step undo limit cannot be reached from the UI (only the latest action has an Undo button), so it is not tested. Screen-reader testing was not done.
 
+## Third round: dashboard charts and the new filters (2026-12-17)
+
+| Area | What was tried | Result |
+|---|---|---|
+| Chart cards | All 6 render (priority, blocked, what happened, done today, ageing, waiting on you); numbers match the tiles (20 open; ageing 13 / 6 / 1; 9%); no `undefined`, `NaN` or `Infinity` | Pass |
+| Chart links | All 29 links have a name and an internal address; every one of the 20 distinct destinations renders a page | Pass |
+| Chart accessibility | Every SVG chart has a label; HTML and SVG links can take keyboard focus; a focus style exists | Pass |
+| Feed filters from charts | `?age=fresh` 13, `mid` 6, `stale` 1; `?blocked=rohan` 1; unknown person or age value is ignored (all 20); combined filters (`blocked` + `age`, `age` + `tab`, `age` + `source`) give sensible counts | Pass |
+| Live updates | Mark done: open 20 to 19, done 2 to 3, urgent 2 to 1, Rohan leaves the blocked chart. Reopen: back to 20 / 2. Snooze: open 19 and the item leaves Waiting on you | Pass |
+| Demo: GitHub failure | Charts still render, open count drops to 17 | Pass |
+| Demo: Who is blocked tile failure | All 6 charts still render | Pass |
+| Demo: clear the feed | Donut 0 open, blocked and waiting show their empty messages, ring 100%, ageing zeros, no `NaN` in any SVG attribute, feed and the age filter show "caught up", Done lists 27 (the 3 snoozed items stay snoozed) | Pass |
+| Demo: reset | Back to 20 open | Pass |
+| Layout | Dashboard at 320, 390, 768, 1100, 1280 and 1440 px in both themes: no horizontal scroll, 1, 2 or 3 columns as expected | Pass |
+| Tap targets | **Bug found, fixed**: the three ageing segments were links only 16 px tall. Links now sit over the bar at 44 px tall; the bar looks the same. | Fixed |
+
+Test expectations that were wrong, not the app: the Done list shows 27 (not 30) after "clear the feed", because snoozed items are not cleared; and "mark all done" lives in the Demo menu, not on the feed.
+
+Known small things: the "Over 3 days" segment is only 19 px wide when there is a single item (its legend row below is the larger target).
+
 ## Not covered
 - Screen-reader testing.
 - Very long names or titles (the mock data has none).
