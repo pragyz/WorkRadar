@@ -8,7 +8,7 @@ interface Res { status(code: number): Res; json(body: unknown): void; setHeader(
 
 const MODEL = process.env.LLM_MODEL || 'claude-haiku-5-5';
 const FILTERS: Record<string, string[]> = {
-  status: ['blocked', 'done', 'snoozed', 'open'],
+  status: ['blocked', 'not_blocked', 'done', 'snoozed', 'open'],
   priority: ['urgent', 'today', 'fyi'],
   team: ['Support', 'Engineering'],
   topic: ['Payments', 'Release 4.12', 'Support queue', 'Checkout app', 'Team admin'],

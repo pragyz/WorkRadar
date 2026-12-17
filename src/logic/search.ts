@@ -10,6 +10,7 @@ function matchesFilter(i: DerivedItem, f: Filter, now: Date): boolean {
   switch (f.key) {
     case 'status':
       if (f.value === 'blocked') return isBlocked(i);
+      if (f.value === 'not_blocked') return i.status !== 'done' && !i.isSnoozed && !isBlocked(i);
       if (f.value === 'done') return i.status === 'done';
       if (f.value === 'snoozed') return i.isSnoozed;
       return i.status !== 'done' && !i.isSnoozed;
@@ -50,11 +51,10 @@ const REF_LIKE = /^([a-z]+-\d+|#?\d{3,})$/i;
 
 const STOPWORDS = new Set(['a', 'an', 'the', 'is', 'are', 'was', 'any', 'anything', 'about', 'from', 'for', 'of', 'on', 'in', 'to', 'show', 'me', 'find', 'what', 'which', 'who', 'do', 'does', 'we', 'have', 'has']);
 
-/** The words of a keyword query that carry meaning (filler words removed). */
+/** The words of a keyword query that carry meaning (filler words removed; empty if there are none). */
 export function keywordTokens(keyword: string): string[] {
   const all = keyword.trim().toLowerCase().replace(/[?!]+/g, '').split(/\s+/).filter(Boolean);
-  const content = all.filter((t) => !STOPWORDS.has(t));
-  return content;
+  return all.filter((t) => !STOPWORDS.has(t));
 }
 
 export function keywordMatches(i: DerivedItem, keyword: string): boolean {
@@ -62,13 +62,21 @@ export function keywordMatches(i: DerivedItem, keyword: string): boolean {
   if (!k) return true;
   if (REF_LIKE.test(k)) return i.ref.toLowerCase().includes(k) || i.title.toLowerCase().includes(k);
   const hay = haystack(i);
-  return keywordTokens(k).every((tok) => hay.includes(tok));
+  const tokens = keywordTokens(k);
+  // Only filler words ("the", "is"): matching them would return almost everything.
+  if (tokens.length === 0) return false;
+  return tokens.every((tok) => hay.includes(tok));
+}
+
+/** Chips that share a key are ORed ("support and engineering"); different keys are ANDed. */
+export function matchesFilters(i: DerivedItem, filters: Filter[], now: Date): boolean {
+  const byKey = new Map<string, Filter[]>();
+  for (const f of filters) byKey.set(f.key, [...(byKey.get(f.key) ?? []), f]);
+  return [...byKey.values()].every((group) => group.some((f) => matchesFilter(i, f, now)));
 }
 
 export function applySearch(items: DerivedItem[], filters: Filter[], keyword: string | undefined, now: Date): DerivedItem[] {
-  const out = items.filter(
-    (i) => filters.every((f) => matchesFilter(i, f, now)) && (!keyword || keywordMatches(i, keyword)),
-  );
+  const out = items.filter((i) => matchesFilters(i, filters, now) && (!keyword || keywordMatches(i, keyword)));
   const doneOnly = filters.some((f) => f.key === 'status' && f.value === 'done');
   if (doneOnly) out.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   return out;

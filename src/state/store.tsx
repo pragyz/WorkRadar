@@ -12,7 +12,7 @@ interface Change { id: string; prev?: ItemOverride }
 interface Toast { id: number; text: string; undo: boolean; tone: 'default' | 'ok' }
 interface LastAction { id: string; text: string }
 
-interface State {
+export interface State {
   overrides: Overrides;
   history: Change[][];
   toast: Toast | null;
@@ -45,7 +45,7 @@ const short = (s: string) => (s.length > 44 ? s.slice(0, 44) : s);
 let toastSeq = 0;
 const mkToast = (text: string, undo = true, tone: Toast['tone'] = 'default'): Toast => ({ id: ++toastSeq, text, undo, tone });
 
-type Action =
+export type Action =
   | { type: 'APPLY'; changes: { id: string; patch: Partial<ItemOverride> }[]; toast: string; last?: LastAction }
   | { type: 'UNDO' }
   | { type: 'RESET' }
@@ -58,7 +58,7 @@ type Action =
   | { type: 'TILE_FAIL'; failed: boolean }
   | { type: 'SUMMARY_DEMO' };
 
-function reducer(state: State, a: Action): State {
+export function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'APPLY': {
       // A repeat of the same change (e.g. a double click) must not add another undo step.
@@ -101,6 +101,8 @@ function reducer(state: State, a: Action): State {
     case 'GITHUB_RETRY':
       return { ...state, githubRetrying: true };
     case 'GITHUB_BACK':
+      // A retry that finishes after Reset (or any other recovery) must not toast.
+      if (!state.githubFailed || !state.githubRetrying) return state;
       return {
         ...state, githubFailed: false, githubRetrying: false,
         toast: mkToast(`GitHub is back. ${a.n} item${a.n === 1 ? '' : 's'} ${a.n === 1 ? 'was' : 'were'} added to your feed.`, false, 'ok'),
@@ -204,7 +206,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const undo = useCallback(() => dispatch({ type: 'UNDO' }), []);
-  const resetDemo = useCallback(() => dispatch({ type: 'RESET' }), []);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const resetDemo = useCallback(() => { clearTimeout(retryTimer.current); dispatch({ type: 'RESET' }); }, []);
   const dismissToast = useCallback(() => dispatch({ type: 'DISMISS_TOAST' }), []);
   const failGithub = useCallback(() => {
     const d = new Date(Date.now() - 3 * 60_000);
@@ -212,7 +215,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const retryGithub = useCallback(() => {
     dispatch({ type: 'GITHUB_RETRY' });
-    setTimeout(() => {
+    clearTimeout(retryTimer.current);
+    retryTimer.current = setTimeout(() => {
       const n = deriveItems(ref.current.overrides, ref.current.now).filter((i) => i.source === 'github' && i.isActive).length;
       dispatch({ type: 'GITHUB_BACK', n });
     }, 1200);

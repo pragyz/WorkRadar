@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, RefreshCw, Search as SearchIcon, Sparkles } fro
 import { Avatar } from '../components/Avatar';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Skeleton } from '../components/Skeleton';
-import { SourceChip, citeLabel } from '../components/SourceChip';
+import { SOURCE_NAME, SourceChip, citeLabel } from '../components/SourceChip';
 import { card } from '../components/ui';
 import { formatAge, formatDateLong, formatDuration, formatTime } from '../data/clock';
 import { firstName, person } from '../data/people';
@@ -347,7 +347,8 @@ export default function Dashboard() {
   const happened = whatHappened(items, now);
   const h = headline(urgent.length, blocked.length);
   const hour = now.getHours();
-  const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  // Before 5 am it is still "evening", not "morning".
+  const greet = hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening';
   const sources = state.githubFailed ? 3 : 4;
 
   return (
@@ -413,7 +414,11 @@ export default function Dashboard() {
 
         <Tile title="What happened" count={`${happened.length} updates`} tone="bg-chip text-text2" viewAll="/search?q=what did the team finish this week">
           <ul>
-            {happened.slice(0, 3).map((i) => <TileRow key={i.id} item={i} avatarId={i.ownerId} title={i.title} meta={`${person(i.ownerId).name} · ${formatAge(i.actedAt ?? i.updatedAt, now)} ago`} />)}
+            {happened.slice(0, 3).map((i) => (
+              i.markedDone
+                ? <TileRow key={i.id} item={i} avatarId="pragya" title={i.title} meta={`You cleared · ${formatAge(i.actedAt ?? i.updatedAt, now)} ago · still open in ${SOURCE_NAME[i.source]}`} />
+                : <TileRow key={i.id} item={i} avatarId={i.ownerId} title={i.title} meta={`${person(i.ownerId).name} · ${formatAge(i.updatedAt, now)} ago`} />
+            ))}
           </ul>
           {happened.length === 0 && <Empty text="No updates yet." />}
         </Tile>

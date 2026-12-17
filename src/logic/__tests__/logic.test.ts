@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deriveItems } from '../derive';
 import { buildSummary } from '../summary';
-import { parseQuery } from '../searchParser';
+import { parseQuery, suggestCorrection } from '../searchParser';
 import { applySearch, answerLine } from '../search';
 import { PRE_SNOOZED_IDS } from '../../data/items';
 import { tomorrowAt } from '../../data/clock';
@@ -70,6 +70,26 @@ describe('search parser', () => {
   it('parses finished this week', () => {
     expect(keys('What did the team finish this week?')).toEqual(['status:done', 'when:this_week']);
   });
+  it('understands "not" before a status word', () => {
+    expect(keys("what's not done")).toEqual(['status:open']);
+    expect(keys('What’s not done?')).toEqual(['status:open']);
+    expect(keys('items that are not blocked')).toEqual(['status:not_blocked']);
+    expect(keys("payments work that isn't finished")).toEqual(['status:open', 'topic:Payments']);
+    expect(keys('who is blocked')).toEqual(['status:blocked']);
+  });
+  it('keeps words the chips did not use as a keyword', () => {
+    expect(parseQuery('emails from acme')).toMatchObject({ keyword: 'acme' });
+    expect(keys('emails from acme')).toEqual(['source:email']);
+    expect(parseQuery('Who is blocked on payments?').keyword).toBeUndefined();
+    expect(parseQuery('What did the team finish this week?').keyword).toBeUndefined();
+    expect(parseQuery('show me jira tickets for release 4.12').keyword).toBeUndefined();
+  });
+  it('suggests a fix for typos', () => {
+    expect(suggestCorrection('whos blokced')).toBe('who is blocked');
+    expect(suggestCorrection('urgnet paymnets')).toBe('urgent payments');
+    expect(suggestCorrection('acme')).toBeNull();
+    expect(suggestCorrection('PAY-999')).toBeNull();
+  });
   it('falls back to a keyword', () => {
     expect(parseQuery('PAY-482').keyword).toBe('PAY-482');
     expect(parseQuery("Rohan's").filters[0].value).toBe('rohan');
@@ -94,6 +114,19 @@ describe('search results', () => {
   });
   it('finds Acme for urgent support items', () => {
     expect(run('Urgent items from support this week').map((i) => i.id)).toContain('it-02');
+  });
+  it('ORs two values of the same filter', () => {
+    const both = run('support and engineering blocked');
+    expect(both.length).toBeGreaterThan(0);
+    const teams = new Set(both.map((i) => i.team));
+    expect(teams).toEqual(new Set(['Support', 'Engineering']));
+    expect(run('jira github').length).toBe(run('jira').length + run('github').length);
+  });
+  it('"emails from acme" returns only the Acme emails', () => {
+    const r = run('emails from acme');
+    expect(r.length).toBeGreaterThan(0);
+    expect(r.length).toBeLessThan(run('emails').length);
+    expect(r.every((i) => i.source === 'email' && /acme/i.test(`${i.title} ${i.ref} ${i.body}`))).toBe(true);
   });
   it('matches a ref and returns nothing for an unknown one', () => {
     expect(run('PAY-482').map((i) => i.ref)).toContain('PAY-482');
@@ -131,6 +164,8 @@ describe('search: remaining A7.5 accept examples', () => {
     expect(run('#1287').r.map((i) => i.ref)).toEqual(['PR #1287']);
   });
   it('ignores filler words in keyword searches', () => {
+    expect(run('the').r).toHaveLength(0);
+    expect(run('is').r).toHaveLength(0);
     expect(run('Anything from Acme?').r.map((i) => i.ref)).toContain('Acme Corp');
   });
   it('detects intents', () => {
